@@ -1,0 +1,96 @@
+#!/bin/bash
+#PBS -N cm_d63_c
+#PBS -l select=1:ncpus=8:mem=48gb
+#PBS -l walltime=24:00:00
+#PBS -m ae
+#PBS -M 18660916@sun.ac.za
+#PBS -j oe
+#PBS -o /home/18660916/system_development/phase2.2/cs_stage6/d63/run_C.pbs.out
+# Stage 6 DIAGNOSTIC 63: the frozen path of frame 42436, without charges and with the charges of three of D56's designs.
+# Job C of 4. It makes 29 runs in the order below (name, cap in s), each followed by orca_vpot at the 2626 sites; a run that fails does not stop the ones after it.
+# No -q: the allocation is automatic and walltime 24:00:00 routes to day. The job script is DIAGNOSTIC 58's committed
+# one with its names, runs and caps changed. No run is made twice:
+#   submitted again, it makes only the runs whose folder holds no output yet (D44 NOTE 3).
+export PATH="/apps/openmpi/4.1.1/bin:$PATH"
+export LD_LIBRARY_PATH="/home/apps2/ORCA/6.0.1/lib:/apps/openmpi/4.1.1/lib:/apps/mambaforge/envs/medaka/lib:${LD_LIBRARY_PATH:-}"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ORCA=/home/apps2/ORCA/6.0.1
+W=/home/18660916/system_development/phase2.2/cs_stage6/d63
+cd "$W" || exit 1
+if ! mkdir .running_C 2>/dev/null; then echo "FAIL: another job holds .running_C in $W"; exit 1; fi
+trap 'rmdir "$W/.running_C" 2>/dev/null' EXIT
+echo "host=$(hostname) start=$(date)"
+echo "free memory at start:"; free -g | head -2
+run() {
+  d="$W/$1"
+  if [ -e "$d/job.out" ]; then echo "$1 has an output already: not run again"
+  else ( cd "$d" && timeout -k 10 "$2" "$ORCA/orca" job.inp > job.out 2>&1 </dev/null ); echo "$1 orca_exit=$? normal=$(grep -c 'ORCA TERMINATED NORMALLY' "$d/job.out") $(date)"; fi
+}
+vpot() {
+  d="$W/$1"; pts="$W/points.xyz"
+  if [ -e "$d/vpot.log" ]; then echo "$1 vpot has a log already: not run again"; return; fi
+  if ! grep -q "ORCA TERMINATED NORMALLY" "$d/job.out" 2>/dev/null; then echo "$1 vpot skipped, run not normal"; return; fi
+  ( cd "$d" && "$ORCA/orca_vpot" job.gbw job.scfp "$pts" vpot.out job > vpot.log 2>&1 )
+  echo "$1 vpot_exit=$? lines=$(wc -l < "$d/vpot.out" 2>/dev/null || echo 0) expected=2627"
+}
+run C_r26 1800
+vpot C_r26
+run C_r24 1800
+vpot C_r24
+run C_r22 1800
+vpot C_r22
+run C_r20 1800
+vpot C_r20
+run C_r18 1800
+vpot C_r18
+run C_r16 1800
+vpot C_r16
+run C_r14 1800
+vpot C_r14
+run C_r12 1800
+vpot C_r12
+run C_r10 1800
+vpot C_r10
+run C_r08 1800
+vpot C_r08
+run C_r06 1800
+vpot C_r06
+run C_r04 1800
+vpot C_r04
+run C_r02 1800
+vpot C_r02
+run C_r00 1800
+vpot C_r00
+run C_p00 1800
+vpot C_p00
+run C_p05 1800
+vpot C_p05
+run C_p10 1800
+vpot C_p10
+run C_p15 1800
+vpot C_p15
+run C_p20 1800
+vpot C_p20
+run C_p25 1800
+vpot C_p25
+run C_p30 1800
+vpot C_p30
+run C_p35 1800
+vpot C_p35
+run C_p40 1800
+vpot C_p40
+run C_p45 1800
+vpot C_p45
+run C_p50 1800
+vpot C_p50
+run C_p55 1800
+vpot C_p55
+run C_p60 1800
+vpot C_p60
+run C_p61 1800
+vpot C_p61
+run C_P 1800
+vpot C_P
+echo "end=$(date)"
+n=0; for r in C_r26 C_r24 C_r22 C_r20 C_r18 C_r16 C_r14 C_r12 C_r10 C_r08 C_r06 C_r04 C_r02 C_r00 C_p00 C_p05 C_p10 C_p15 C_p20 C_p25 C_p30 C_p35 C_p40 C_p45 C_p50 C_p55 C_p60 C_p61 C_P; do grep -q 'ORCA TERMINATED NORMALLY' "$W/$r/job.out" 2>/dev/null && n=$((n+1)); done
+echo "finished: $n of 29"

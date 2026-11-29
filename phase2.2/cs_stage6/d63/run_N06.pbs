@@ -1,0 +1,60 @@
+#!/bin/bash
+#PBS -N cm_d63_n06
+#PBS -l select=1:ncpus=8:mem=48gb
+#PBS -l walltime=24:00:00
+#PBS -m ae
+#PBS -M 18660916@sun.ac.za
+#PBS -j oe
+#PBS -o /home/18660916/system_development/phase2.2/cs_stage6/d63/run_N06.pbs.out
+# Stage 6 DIAGNOSTIC 63: the frozen path of frame 42436, without charges and with the charges of three of D56's designs.
+# Job N06 of 4. It makes 29 runs in the order below (name, cap in s); a run that fails does not stop the ones after it.
+# No -q: the allocation is automatic and walltime 24:00:00 routes to day. The job script is DIAGNOSTIC 58's committed
+# one with its names, runs and caps changed. No run is made twice:
+#   submitted again, it makes only the runs whose folder holds no output yet (D44 NOTE 3).
+export PATH="/apps/openmpi/4.1.1/bin:$PATH"
+export LD_LIBRARY_PATH="/home/apps2/ORCA/6.0.1/lib:/apps/openmpi/4.1.1/lib:/apps/mambaforge/envs/medaka/lib:${LD_LIBRARY_PATH:-}"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ORCA=/home/apps2/ORCA/6.0.1
+W=/home/18660916/system_development/phase2.2/cs_stage6/d63
+cd "$W" || exit 1
+if ! mkdir .running_N06 2>/dev/null; then echo "FAIL: another job holds .running_N06 in $W"; exit 1; fi
+trap 'rmdir "$W/.running_N06" 2>/dev/null' EXIT
+echo "host=$(hostname) start=$(date)"
+echo "free memory at start:"; free -g | head -2
+run() {
+  d="$W/$1"
+  if [ -e "$d/job.out" ]; then echo "$1 has an output already: not run again"
+  else ( cd "$d" && timeout -k 10 "$2" "$ORCA/orca" job.inp > job.out 2>&1 </dev/null ); echo "$1 orca_exit=$? normal=$(grep -c 'ORCA TERMINATED NORMALLY' "$d/job.out") $(date)"; fi
+}
+run n06_r26 1800
+run n06_r24 1800
+run n06_r22 1800
+run n06_r20 1800
+run n06_r18 1800
+run n06_r16 1800
+run n06_r14 1800
+run n06_r12 1800
+run n06_r10 1800
+run n06_r08 1800
+run n06_r06 1800
+run n06_r04 1800
+run n06_r02 1800
+run n06_r00 1800
+run n06_p00 1800
+run n06_p05 1800
+run n06_p10 1800
+run n06_p15 1800
+run n06_p20 1800
+run n06_p25 1800
+run n06_p30 1800
+run n06_p35 1800
+run n06_p40 1800
+run n06_p45 1800
+run n06_p50 1800
+run n06_p55 1800
+run n06_p60 1800
+run n06_p61 1800
+run n06_P 1800
+echo "end=$(date)"
+n=0; for r in n06_r26 n06_r24 n06_r22 n06_r20 n06_r18 n06_r16 n06_r14 n06_r12 n06_r10 n06_r08 n06_r06 n06_r04 n06_r02 n06_r00 n06_p00 n06_p05 n06_p10 n06_p15 n06_p20 n06_p25 n06_p30 n06_p35 n06_p40 n06_p45 n06_p50 n06_p55 n06_p60 n06_p61 n06_P; do grep -q 'ORCA TERMINATED NORMALLY' "$W/$r/job.out" 2>/dev/null && n=$((n+1)); done
+echo "finished: $n of 29"
