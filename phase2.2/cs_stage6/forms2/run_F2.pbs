@@ -1,0 +1,35 @@
+#!/bin/bash
+#PBS -N cm_forms2_f2
+#PBS -l select=1:ncpus=8:mem=48gb
+#PBS -l walltime=06:00:00
+#PBS -m ae
+#PBS -M 18660916@sun.ac.za
+#PBS -j oe
+#PBS -o /home/18660916/system_development/phase2.2/cs_stage6/forms2/run_F2.pbs.out
+# Stage 6 FORMS TEST 2: does ORCA accept each new form of input that the pilot relaxation needs.
+# Job F2 of 2. It makes 1 run(s) in the order below (name, cap in s); a run that fails does not stop the ones after it.
+# No -q: the allocation is automatic. The job script is the committed run_F1.pbs of forms1 with its names, runs and
+# caps changed; F2 is submitted to wait on F1 and takes the Hessian file that F1's run H_freq wrote.
+# No run is made twice: submitted again, it makes only the runs whose folder holds no output yet (D44 NOTE 3).
+export PATH="/apps/openmpi/4.1.1/bin:$PATH"
+export LD_LIBRARY_PATH="/home/apps2/ORCA/6.0.1/lib:/apps/openmpi/4.1.1/lib:/apps/mambaforge/envs/medaka/lib:${LD_LIBRARY_PATH:-}"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ORCA=/home/apps2/ORCA/6.0.1
+W=/home/18660916/system_development/phase2.2/cs_stage6/forms2
+cd "$W" || exit 1
+if ! mkdir .running_F2 2>/dev/null; then echo "FAIL: another job holds .running_F2 in $W"; exit 1; fi
+trap 'rmdir "$W/.running_F2" 2>/dev/null' EXIT
+echo "host=$(hostname) start=$(date)"
+echo "free memory at start:"; free -g | head -2
+run() {
+  d="$W/$1"
+  if [ -e "$d/job.out" ]; then echo "$1 has an output already: not run again"
+  else ( cd "$d" && timeout -k 10 "$2" "$ORCA/orca" job.inp > job.out 2>&1 </dev/null ); echo "$1 orca_exit=$? normal=$(grep -c 'ORCA TERMINATED NORMALLY' "$d/job.out") $(date)"; fi
+}
+if [ -e "$W/H_irc/freq.hess" ]; then echo "H_irc has a freq.hess already: not copied again"
+elif [ -s "$W/H_freq/job.hess" ]; then cp "$W/H_freq/job.hess" "$W/H_irc/freq.hess"; echo "H_irc freq.hess copied from H_freq/job.hess cp_exit=$?"
+else echo "H_irc: H_freq wrote no job.hess; the run is made without it and ORCA will say so"; fi
+run H_irc 1800
+echo "end=$(date)"
+n=0; for r in H_irc; do grep -q 'ORCA TERMINATED NORMALLY' "$W/$r/job.out" 2>/dev/null && n=$((n+1)); done
+echo "finished: $n of 1"

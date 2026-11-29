@@ -1,0 +1,174 @@
+STAGE 6 - FORMS TEST 2: does ORCA 6.0.1 on hpc1 accept each new form of input that the pilot
+relaxation (DIAGNOSTIC 62) needs, and does each do what it is written to do. PRE-REGISTRATION.
+
+29 November 2026. Claude drafted this text; it takes effect when Jessica commits it, with the
+inputs of forms2/ and the programs cs6_forms2_prepare.py, cs6_forms2.py and
+cs6_forms2_harvest.sh, before any job of it is submitted. It is hers to change before she
+commits it.
+
+It forms no number of a design, forms no change of a barrier and adopts nothing. Nothing
+committed is edited by it.
+
+
+1. WHY
+
+AMENDMENT 13, A13.4 item 9, had a forms test come before the diagnostics that followed it: "A
+short test of the new forms of input on hpc1, which reads no number of a design, comes first."
+FORMS TEST 1 tested none of the forms below. Of the sphere it says that its form "has run on
+hpc1 in an energy with its gradient (d34) and in relaxations (relax/), so its form needs no
+test"; that holds for the forms it names and not for a substrate that is held. On 29 November
+Jessica agreed to go with Claude's recommendations for the pilot. That a second forms test
+comes first is Claude's, written after that; she refuses it by not committing this.
+
+The pilot holds the substrate at three of its atoms, C4, C15 and O23, and its jobs run for
+days. Its forms that have not run on hpc1: the keyword "OptRegion_FixedAtoms", which no
+committed input uses; atoms left out of ActiveAtoms in a transition-state search, in numerical
+frequencies and in an IRC of the substrate with spheres; the control run through QMMM with one
+sphere of no charge far away, so that it can be held like a design; sphere files for 3 and 6
+spheres at D56's places; a gradient through QMMM at those places; and a job that waits on
+another and takes a file from it. Each is tried once here, so that a refusal costs minutes and
+not days.
+
+
+2. WHAT IS RUN
+
+The substrate of frame 42436 at R and at TS exactly as D56 ran it (d56/SV_C_ctl_R/substrate.xyz
+and d56/SV_C_ctl_TS/substrate.xyz, which are the frame's own reactant_qm.xyz and
+transition_state_qm.xyz line for line).
+
+THE HELD BLOCK, in every run but the gradient:
+   %qmmm
+     QMAtoms {0:23} end
+     ActiveAtoms {0 1 2 3 5 6 7 8 9 10 11 12 13 14 16 17 18 19 20 21 22} end
+     OptRegion_FixedAtoms {4 15 23} end
+     ORCAFFFilename "site.ORCAFF.prms"
+   end
+
+THE SPHERES. EVERY SPHERE OF THIS TEST CARRIES NO CHARGE. "far": one sphere 40.0 A along +x
+from the centroid of the 24 atoms at R, at 83.73437364, 23.67110729, 37.37856766, beyond the
+12 A at which ORCA cuts the Lennard-Jones term off. "n03", "n06", "n10": spheres at the places
+of S_n03_k1, S_n06_k1 and S_n10_k1, read from D56's committed pc.pc of each; the charges there
+are counted and not used. The sphere file is the committed relax/n10_A/R_opt/site.ORCAFF.prms
+with its sphere rows replaced, each written as the committed cs6_relaxA.py writes a row; the
+program reproduces that committed file byte for byte before it writes any other. No sphere file
+for six spheres is committed; the same lines are written for six.
+
+THE LEVELS. The two runs G are at the working level, the line of D56's committed inputs, and
+are D56's committed control input with QMMM, the held block and the geometry's name added.
+Every other run is at HF STO-3G, chosen only because it is quick: a Hessian at the working
+level is 126 gradients of five to eight minutes each. THE ENERGIES OF THE RUNS AT HF STO-3G
+MEAN NOTHING AND NONE IS READ.
+
+   run        job  cap s  what it is built from, and what is changed
+   G_R        F1   1800   d56/SV_C_ctl_R/job.inp; QMMM, the held block and the far sphere added
+   G_TS       F1   1800   the same at TS
+   H_opt_C    F1    600   relax/n10_A/R_opt/job.inp (Opt, coordsys cartesian, ProjectTR false):
+                          the level, MaxIter 2, the held block; the far sphere
+   H_opt_n03  F1    600   the same with the 3-sphere file
+   H_opt_n06  F1    600   the same with the 6-sphere file
+   H_opt_n10  F1    600   the same with the 10-sphere file
+   Q_engrad   F1    600   relax/n10_A/R_sp/job.inp (EnGrad): the level; the 3-sphere file; no
+                          atom is held in a gradient
+   H_ts       F1   3600   relax/n10_A/TS_opt2/job.inp (OptTS, Calc_Hess true, Hybrid_Hess):
+                          the level, MaxIter 2, Hybrid_Hess over the 21 moving atoms, the held
+                          block, and NumFreq taken off the first line, since two cycles cannot
+                          converge and ORCA makes no frequencies after a search that has not
+                          converged; the far sphere
+   H_freq     F1   3600   the same system, NumFreq alone, with the held block
+   H_irc      F2   1800   05_qmmm/24_sp_barriers/f42436_r6/irc/irc.inp (IRC, InitHess read,
+                          Hess_Filename "freq.hess", hessMode 0, Direction both): the level,
+                          MaxIter 3, 8 cores, the held block; freq.hess is H_freq's job.hess,
+                          copied by the job
+
+Two jobs, each the committed run_F1.pbs of forms1 with its names, runs and caps changed. F2 is
+submitted to wait on F1 ("afterok") and copies H_freq's Hessian file before it runs: that is
+how the pilot's chains pass a file from one job to the next. 8 cores and 48 GB, six hours, no
+queue named. A run that reaches its cap is stopped by it. No run is made a second time in its
+folder, and a job that is cut short is not submitted again.
+
+NOT TESTED HERE. The free arm's forms have run: the control without QMMM (relax/S6-C) and a
+substrate with spheres moved in Cartesians (relax/n10_A/R_opt). A transition-state search with
+NumFreq on its first line has run (relax/n10_A/TS_opt2). The single points of D56's form have
+run. The band of the pilot's free arm is tried by its own first job, and only if a free reactant
+passes.
+
+
+3. THE READING, FIXED NOW
+
+For each run the reader cs6_forms2.py gives a status as FORMS TEST 1 did: NOT RUN; REFUSED (an
+output, and no SCF begun); ACCEPTED AND ENDED NORMALLY; ACCEPTED, STOPPED AT ITS CAP; ACCEPTED,
+DID NOT END NORMALLY. A run that is allowed two or three cycles is expected to stop at that
+limit, and ORCA may not call that a normal end; it is not a failure.
+
+Then it checks what the form was written to do. A check HOLDS, FAILS, or was NOT REACHED (the
+output stops before the place where it is read).
+   every run     118 electrons; the substrate's own basis functions (402 at the working level,
+                 as D56's gate G56.6 has them; 88 at HF STO-3G: five for each of 10 carbons and
+                 6 oxygens, one for each of 8 hydrogens).
+   G_R, G_TS     the run ended normally and its energy "FINAL SINGLE POINT ENERGY" is within
+                 1e-6 Eh of D56's committed control at that state (d56.tsv, SV_C_ctl_R and
+                 SV_C_ctl_TS). This is the gate of DIAGNOSTIC 62's draft, section 0, item D.
+                 ORCA's lines for the force field's part and for the sum, and its
+                 "LJ interaction", are reported and decide nothing.
+   H_opt_C, H_opt_n03, H_opt_n06, H_opt_n10
+                 ORCA's "Size of region for optimizer" is 24; its "Fixed atoms used in
+                 optimizer" names 4, 15 and 23 and no other atom, so no sphere has been taken
+                 in; its "Number of degrees of freedom" is 63, three for each moving atom; a
+                 first cycle finished (the output reaches cycle 2); and in every geometry of
+                 job_trj.xyz the three anchors and every sphere stand where the input has them,
+                 within 1e-6 A. The largest move of a moving atom is reported.
+   H_ts          the same, with "The number of degrees of freedom" 72: ORCA's internal
+                 coordinates over a region of 24 atoms with every freedom counted (the
+                 committed anchored run wp4_s13_rerun/armb_anch prints 72 for its 24).
+   H_freq        "Number of displacements" is 63 (ORCA prints 72 for 24 moving atoms in the
+                 committed relax/S6-C/TS_opt2 and relax/n10_A/TS_opt2); the run ended normally
+                 and wrote job.hess. The sizes of the Hessian file's blocks are reported and
+                 decide nothing; the pilot's reader of that file is written to them.
+   H_irc         the job's log says the Hessian file was copied; an IRC trajectory file exists
+                 with at least two geometries; in every geometry of it the three anchors, and
+                 the sphere where the file holds it, stand where the input has them within
+                 1e-6 A.
+   Q_engrad      the run ended normally and job.engrad holds 27 atoms and 81 gradient values
+                 (the committed relax/n10_A/R_sp holds 34 atoms for its 24 and 10).
+
+THE WORD of each run: WORKS if every check holds; CHECK FAILED if a check fails; REFUSED;
+NOT SETTLED if it did not run or a check was not reached.
+
+THE GATES. GF.1 the pre-registration given is this committed document; GF.2 the two programs are
+the committed ones; GF.3 every input of forms2/ is the file the committed cs6_forms2_prepare.py
+forms from the committed files; GF.4 every output that exists echoes the committed input beside
+it; GF.5 d56.tsv holds D56's energies of the control at R and at TS. If a gate fails the reader
+writes nothing.
+
+
+4. WHAT EACH WORD SENDS THE NEXT STEP TO, DECIDED NOW
+
+WORKS: the form is used, as tested, in the pilot's package. REFUSED, CHECK FAILED or NOT
+SETTLED: the form is not used in the pilot's package until a dated note says how it is mended
+and a run shows it. Where what ORCA prints differs from what the draft of DIAGNOSTIC 62 says it
+prints, the pre-registration of DIAGNOSTIC 62 is worded to this result and says so; the draft
+counts 126 and 144 for a Hessian, two gradients for each displacement, where ORCA prints the
+number of displacements. In every case the result is committed, and nothing of it is quoted as
+a number of a design or of a barrier.
+
+
+5. WHAT THIS CANNOT SAY
+
+WORKS says that ORCA did with the input what the input asked. It does not say that a job of the
+pilot converges at the working level, or how long it takes. It says nothing about any design:
+no sphere here carries a charge. The frame's TS is not a stationary point at HF STO-3G, so the
+search and the IRC of this test start where there is a force; what they find is not read.
+
+
+6. WHAT WAS KNOWN WHEN THIS WAS WRITTEN, WHAT CLAUDE EXPECTS, AND THE COST
+
+Known: every committed result to results 265cd669, and draft 6 of DIAGNOSTIC 62 (not
+committed). CLAUDE EXPECTS every form to work, and is least sure of four things: whether an IRC
+through QMMM keeps atoms that are left out of ActiveAtoms where they are, and reads a Hessian
+file that holds them (the committed IRCs of the enzyme did both); whether the Hessian at
+HF STO-3G at the frame's TS has the negative curvature that a transition-state search and an
+IRC look for, and what ORCA does if it has not, in which case the form is NOT SETTLED and not
+failed; whether ORCA counts 63 displacements; and whether ORCA's far sphere changes nothing in
+the energy to 1e-6 Eh. COST, AN ESTIMATE: F1 about an hour and F2 a few minutes; at their caps
+3.8 hours and half an hour; Claude's estimates have been too low. DIRECTION: none on any
+barrier.
