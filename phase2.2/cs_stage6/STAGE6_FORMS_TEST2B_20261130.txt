@@ -1,0 +1,153 @@
+STAGE 6 - FORMS TEST 2B: the held numerical frequencies of FORMS TEST 2 once more, read under a
+check of the count of displacements that is stated before the run. A DATED NOTE ON FORMS TEST 2,
+AND A PRE-REGISTRATION.
+
+30 November 2026. Claude drafted this text; it takes effect when Jessica commits it, with the
+inputs of forms2b/ and the programs cs6_forms2b_prepare.py, cs6_forms2b.py and
+cs6_forms2b_harvest.sh, before its job is submitted. It is hers to change before she commits it.
+
+It forms no number of a design, forms no change of a barrier and adopts nothing. Nothing
+committed is edited by it: the pre-registration and the result of FORMS TEST 2 stand as they
+are, and this note stands beside them.
+
+
+1. WHAT FORMS TEST 2 FOUND, AND WHAT WAS WRONG
+
+FORMS TEST 2 read ten runs (STAGE6_FORMS_TEST2_RESULT_20261130.txt): "Runs: 10. WORKS: 9; CHECK
+FAILED: 1." The one is H_freq, the numerical frequencies of the substrate held at three of its
+atoms. Its row in forms2.tsv: status "ACCEPTED AND ENDED NORMALLY"; "number of displacements:
+FAILS (126, expected 63)"; "ended normally and wrote job.hess: HOLDS".
+
+THE EXPECTED NUMBER WAS CLAUDE'S MISTAKE, NOT A FAULT OF THE RUN. The pre-registration of FORMS
+TEST 2 took 63 from this: "ORCA prints 72 for 24 moving atoms in the committed
+relax/S6-C/TS_opt2 and relax/n10_A/TS_opt2". Each of those two committed outputs prints the
+count twice. Claude read the first and missed the second.
+   relax/n10_A/TS_opt2/job.out
+      lines 2094-2095       "Central differences            ... NOT used"
+                            "Number of displacements        ... 72"
+      lines 162587-162588   "Central differences            ... used"
+                            "Number of displacements        ... 144"
+   relax/S6-C/TS_opt2/job.out
+      lines 1796-1797       NOT used, 72
+      lines 36915-36916     used, 144
+The first pair is the Hessian that a transition-state search computes at its start. The second
+is the frequency calculation at its end, the form that H_freq tests. With central differences
+ORCA steps every coordinate both ways and counts each step: 144 is 24 atoms times 3 times 2.
+When three atoms are held, 21 move: the start of a search then prints 63 and a frequency
+calculation prints 126. The outputs of FORMS TEST 2 show both.
+   forms2/H_ts/job.out
+      lines 1620, 1625, 1626   "Number of displaced atoms      ... 21"
+                               "Central differences            ... NOT used"
+                               "Number of displacements        ... 63"
+   forms2/H_freq/job.out
+      lines 1483, 1488, 1489   "Number of displaced atoms      ... 21"
+                               "Central differences            ... used"
+                               "Number of displacements        ... 126"
+So the draft of DIAGNOSTIC 62 was right to count 126 held and 144 free for a frequency
+calculation. The sentence of FORMS TEST 2's section 4 that corrected the draft, "the draft
+counts 126 and 144 for a Hessian, two gradients for each displacement, where ORCA prints the
+number of displacements", was itself wrong for a frequency calculation, and right only for the
+Hessian at the start of a search. 126 and not 144 also says what the form was written for: only
+the 21 atoms that move were displaced.
+
+
+2. WHY A RUN IS MADE, WHEN AN OUTPUT IS ALREADY THERE
+
+FORMS TEST 2, section 4: "REFUSED, CHECK FAILED or NOT SETTLED: the form is not used in the
+pilot's package until a dated note says how it is mended and a run shows it." This is the dated
+note. The mend is to the check and not to the input: the count to expect is 126. The words "a
+run shows it" can be read two ways: the output that exists, read again under the mended check;
+or a new run. A new run of the same input by the same program is expected to print the same
+lines, so it adds no knowledge of ORCA. What it adds is that the check was stated before the
+output it is read from existed. Reading the old output again would be a check changed after its
+result was seen, and it is the convenient reading. Claude recommended the new run; Jessica chose
+it on 30 November: "yes go with recommendation."
+
+
+3. THE RUN
+
+One run, H_freq, in one job, F1 (cm_f2b_f1). Its three input files are the committed files of
+forms2/H_freq byte for byte: job.inp, combined.xyz and site.ORCAFF.prms. That is: HF STO-3G,
+chosen only because it is quick, with QMMM and NumFreq; the substrate at the transition state of
+frame 42436; atoms 4, 15 and 23 named in OptRegion_FixedAtoms and left out of ActiveAtoms; one
+sphere of NO charge 40 A away. The program cs6_forms2b_prepare.py forms forms2b/ from those
+committed files and stops unless each is the file that forms2's INPUT_CHECKSUMS.sha256 lists.
+
+The job script is forms2's committed run_F1.pbs with its names, its list of runs and its
+walltime changed: 8 cores, 48 GB, no queue named, a cap of 3600 s on the run and a walltime of
+an hour and a half. The run is not made a second time in its folder, and a job that is cut short
+is not submitted again.
+
+
+4. THE READING, FIXED NOW
+
+The reader cs6_forms2b.py gives the run a status as FORMS TEST 2 did: NOT RUN; REFUSED (an
+output, and no SCF begun); ACCEPTED AND ENDED NORMALLY; ACCEPTED, STOPPED AT ITS CAP; ACCEPTED,
+DID NOT END NORMALLY.
+
+Then the checks. A check HOLDS, FAILS, or was NOT REACHED (the output stops before the place
+where it is read).
+   1  118 electrons, and 88 basis functions (five for each of 10 carbons and 6 oxygens, one
+      for each of 8 hydrogens), as in FORMS TEST 2.
+   2  the output holds one line "Central differences", and it says "used".
+   3  it holds one line "Number of displaced atoms", and it says 21.
+   4  its "List of displaced atoms" is the 21 atoms that are not anchors. ORCA counts atoms
+      from 1 there, so the list is 1 to 24 without 5, 16 and 24.
+   5  it holds one line "Number of displacements", and it says 126.
+   6  the run ended normally and wrote job.hess.
+   7  job.hess holds 72 after "$hessian" and 24 after "$atoms": the file carries all 24
+      atoms, the three anchors among them.
+Said plainly: each of these lines was read in the committed output of forms2/H_freq on 30
+November, before this text was written, and job.hess there holds 72 and 24. The checks are what
+that output prints.
+
+Reported, deciding nothing: ORCA's "Total Number of atoms"; the largest absolute element of the
+Hessian file in the rows and columns of the three anchors; how many frequencies the file lists
+and how many of them are zero; ORCA's time for the frequency calculation. The pilot's reader of
+a held Hessian file is written to what these show.
+
+THE WORD of the run: WORKS if every check holds; CHECK FAILED if a check fails; REFUSED; NOT
+SETTLED if it did not run or a check was not reached.
+
+THE GATES. GB.1 the pre-registration given is this committed document; GB.2 the two programs are
+the committed ones; GB.3 every input of forms2b/ is the file the committed
+cs6_forms2b_prepare.py forms from the committed files, which for the three files of the run are
+the committed files of forms2/H_freq; GB.4 the output, if it exists, echoes the committed input
+beside it; GB.5 the committed forms2.tsv holds for H_freq the word CHECK FAILED and "number of
+displacements: FAILS (126, expected 63)", the finding this test answers. If a gate fails the
+reader writes nothing.
+
+
+5. WHAT EACH WORD SENDS THE NEXT STEP TO, DECIDED NOW
+
+WORKS: held numerical frequencies are used in the pilot's package as tested here. The
+pre-registration of DIAGNOSTIC 62 then counts 126 displacements for a held frequency calculation
+and 144 for a free one, and 63 and 72 for the Hessian at the start of a search, and says that
+FORMS TEST 2 had the first of these wrong.
+
+CHECK FAILED, REFUSED or NOT SETTLED: the form stays out of the pilot's package. Claude does not
+write a third check for the same output: the printout goes to Jessica, and two outputs of one
+input that differ are a finding of their own.
+
+In every case the result is committed, and nothing of it is quoted as a number of a design or of
+a barrier.
+
+
+6. WHAT THIS CANNOT SAY
+
+As FORMS TEST 2: WORKS says that ORCA did with the input what the input asked. It does not say
+that a frequency calculation of the pilot ends at the working level, or how long it takes. It
+says nothing about any design: the sphere carries no charge. The energies and the frequencies of
+a run at HF STO-3G mean nothing and none is read; the frame's transition state is not a
+stationary point at that level.
+
+A second run of one input by one program is not an independent measurement of anything. It tests
+again none of the nine forms that FORMS TEST 2 read as WORKS.
+
+
+7. WHAT WAS KNOWN WHEN THIS WAS WRITTEN, WHAT CLAUDE EXPECTS, AND THE COST
+
+Known: every committed result to results ff54d32e, among them the output of forms2/H_freq
+itself. CLAUDE EXPECTS WORKS, because the lines it checks were seen in that output. COST,
+measured for the same run in FORMS TEST 2: "TOTAL RUN TIME: 0 days 0 hours 14 minutes 37 seconds
+63 msec" on 8 cores; the wait in the queue is not known. DIRECTION: none on any barrier.
