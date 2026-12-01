@@ -1,0 +1,239 @@
+Stationary-point barriers (SP) - AMENDMENT 4: a machinery stop in the B_sp chain is re-run from the job that stopped.
+Written 1 December 2026, AFTER the package reader's first output (results dc5e381, marked PROVISIONAL) had been read,
+and committed before any re-run is submitted. SP_PLAN.txt, SP_AMENDMENT1.txt, SP_ERRATUM1.txt, SP_AMENDMENT2.txt,
+SP_AMENDMENT3.txt and SP_AMENDMENT3_ERRATUM1.txt stay as committed (sha256 at the end); this file changes only what it
+lists. Code phase1_system_dev/spa_package.py (changed: A4.5) and test_spa_package_a4.py (new) (tier1-realism; sha256
+at the end). Jessica chose this rule over the pre-registered whole-folder re-run on 1 December 2026 at 18:50 SAST,
+after the provisional output had been read; A4.4 says why that choice cannot move the barrier either way.
+Retained-final.
+
+WHAT HAS BEEN SEEN BEFORE THIS AMENDMENT
+- The reader's first output (SP_AMENDMENT2.txt A2.9), committed whatever it showed: package_reports/r1_20261201/
+  (results dc5e381). 27 of 30 frames complete, 0 failed, 3 not decided (20000, 36665, 50892, each "not finished").
+  B_sp mean 14.72 kcal/mol, sd 1.98, 95% CI 13.94 to 15.51 (n 27); B_eff mean 14.93, 95% CI 14.15 to 15.71. The
+  surroundings check passes (44388: -0.299; 59999: +0.287; place 20000 has no difference yet). The Phase 1 barrier:
+  "not decided yet (PROVISIONAL ...)". Every one of these numbers was read before this file was written.
+- For the three frames, the same output's table (SP_PACKAGE_TABLE.tsv) shows what their passed steps reached, though
+  none of them has a B_sp:
+    - TS imaginary modes: -283.33 cm-1 (36665) and -278.84 cm-1 (50892);
+    - E(TS) - E(R0): 12.620 kcal/mol (36665) and 14.005 kcal/mol (50892), against 9.10 to 18.82 (mean 14.52) over
+      the 25 complete frames that have the value;
+    - frame 20000's surroundings-check run (S = ci) is complete, with B_sp 15.36.
+  These were seen too. The rule below does not use them (A4.4).
+- The inventory of the full copy of 27 November 2026 (00_admin/hpc_full_copy_20261127/INV_HPC_FILES_20261127.tsv.gz:
+  the size and modification time of every file on hpc1), read for the times in A4.1.
+- SP_PACKAGE_STATUS_20261028.md section 6 described 36665 ("irc died mid-iteration at step 10 with no termination")
+  and 20000 ("no job_ts.pbs.out, which is unexplained") as "genuine faults". That note described them; it did not
+  classify them under A2.2, and it counted a frame as complete more strictly than A2.2 does (it is corrected
+  separately).
+
+A4.1 THE THREE STOPS
+In each frame one job began, wrote ORCA output, and then ended without its job output (no job_*.pbs.out exists) and
+without a record for its step. The times are SAST, from the inventory: "started" is the first file the job wrote and
+"last write" the last.
+
+   frame  job              started              last write           ran     stopped in
+   20000  job_ts           2026-10-20 18:21:59  2026-10-21 23:13:08  28.9 h  ts, cycle 6, core step (numerical Hessian
+                                                                             under way)
+   36665  job_ts_freq_irc  2026-10-27 00:50:25  2026-10-27 03:22:06   2.5 h  irc (ts_freq had passed in the same job,
+                                                                             its record written at 02:01:18)
+   50892  job_r_irc        2026-10-27 00:51:14  2026-10-27 03:22:04   2.5 h  r_irc, cycle 1, environment step
+
+The steps that passed, with their records:
+   20000: r0, r0_freq;
+   36665: ts, ts_freq, r0, r0_freq;
+   50892: ts, ts_freq, irc, p_irc, p_irc_freq, r0, r0_freq.
+The jobs waiting on each stopped job (PBS afterok) never began. Their PBS ids are in each folder's SUBMITTED; the
+bundle (A4.6) records them.
+
+What the timing shows:
+- None of the three is a walltime end. The walltime is 176 h. A walltime end is a failure under A1.5, and PBS would
+  have written it into the job output.
+- The jobs of 36665 and 50892, in different run folders, started 49 s apart and stopped 2 s apart. The package's
+  other jobs running at the time carried on and finished (for example f23268's p_irc, f55446's r_irc and f59999's
+  r_irc). A failure of one node under both would explain this. The bundle prints the node each ORCA run recorded
+  (its *.hostnames files) so that the record shows it.
+- Whatever the cause, A2.2 fixed the classification before any of this was seen: "a job that has left the queue
+  without its last line and without a record for its step is a machinery stop". Each of the three is a machinery stop
+  in a step of the B_sp chain (ts, irc and r_irc respectively), not decided until it is re-run.
+
+Why the reader showed them as "not finished": spa_package.py applies LEFT_QUEUE.txt only when the job output exists,
+and reads a missing job output as "not started". Also, the bundle that writes LEFT_QUEUE.txt (A2.2) had not yet run.
+That is a gap in the code, not in the rule, and A4.3 closes it.
+
+A4.2 THE RULE
+This replaces, for the package, A2.2's first re-run bullet ("handled as A1.5 states: the run folder is renamed with
+_stop1, generated again and resubmitted once").
+
+A machinery stop in a job of the B_sp chain (job_ts, job_ts_freq_irc, job_r_irc, job_r_irc_freq) is re-run once,
+from that job:
+  (a) Renames. Every step folder of the stopped job that holds anything beyond the generator's files is renamed with
+      _stop1. For job_ts_freq_irc that means both its steps (ts_freq and irc), because the generated job script runs
+      both and must run unchanged. The stopped job's output, if it exists, is renamed with _stop1 too (none of the
+      three has one). Its line in LEFT_QUEUE.txt moves into the renamed folder of the step that stopped, as A2.2 does
+      for a step outside the chain.
+  (b) Fresh folders. The fresh step folders that replace the renamed ones are taken from a fresh generation of the run
+      folder into a scratch folder, checked byte for byte against the run folder's committed inputs (the sha256 its
+      committed GENERATOR_LOG.txt records; A2.2's procedure). The step folders of every job that waits on the stopped
+      job never ran; they are checked to hold only the generator's files, byte for byte, and are left as they are.
+  (c) Submission. The stopped job and every job that waits on it are submitted again with submit.sh's afterok
+      structure. That is the rest of the chain, plus P_IRC and its frequencies when the stopped job is job_ts or
+      job_ts_freq_irc.
+  (d) What is kept. Every job that ended with exit 0 before the stop is kept, with its records: the chain's steps
+      before the stopped job, the R0 branch, and P_IRC with its frequencies where they had passed.
+
+Further rules:
+- A second machinery stop in any chain job of a frame re-run this way is a failure of that frame, in whichever job
+  it happens. Each frame gets one re-run, as A1.5 gives a run folder one.
+- Outside the chain, A2.2's rule is unchanged: a step there that stops in a re-run frame gets A2.2's own single
+  re-run.
+- An input error is still corrected in a disclosed amendment (A1.5).
+- A failure as A1.5 defines it is a failure, re-run or not: a check that fails, MaxIter, the walltime, or ORCA ending
+  abnormally for any other reason.
+
+For the three frames (thirteen jobs in all):
+- 20000 re-runs job_ts, job_ts_freq_irc, job_r_irc, job_r_irc_freq, job_p_irc and job_p_irc_freq. Renamed: ts.
+- 36665 re-runs job_ts_freq_irc, job_r_irc, job_r_irc_freq, job_p_irc and job_p_irc_freq. Renamed: ts_freq and irc;
+  its ts_freq, which had passed, is computed again.
+- 50892 re-runs job_r_irc and job_r_irc_freq. Renamed: r_irc.
+
+Why:
+- No calculation changes. The kept steps passed every check, and each re-run step starts from the geometry and
+  Hessian those checks recorded. spa_stage.py prep copies them and stops the job if a sha256 differs from the record:
+  ts/final.xyz for ts_freq; ts_freq's start.xyz and freq.hess for irc; the IRC end for r_irc and p_irc. The re-run
+  therefore computes what the chain would have computed next, with the same inputs, code and thresholds.
+- It follows A2.2's own logic. A2.2 already re-runs at the job level outside the chain, for the reason it gives:
+  "Re-running the whole folder would replace a complete B_sp". Re-running the whole folder here would likewise
+  replace steps that are complete and checked.
+- It costs less on a shared cluster: about 97 job-hours instead of about 184 for three whole-folder re-runs, and two
+  250 GB TS jobs fewer. This assumes each job costs what frame 42436's 8 A job did (SP_AMENDMENT3.txt A3.1's table:
+  ts 17.5 h, ts_freq_irc 4.8, r_irc 14.0, r_irc_freq 1.2, p_irc 10.8, p_irc_freq 1.2, r0 10.5, r0_freq 1.3). The
+  frames' own times may differ: 20000's TS had run 28.9 h for five cycles and part of a sixth.
+- The job, not the step, is the unit, because the job scripts are the generator's and are checked byte for byte.
+  Restarting 36665 at irc alone would need a job script the generator does not make. Its ts_freq is computed again
+  instead: one frequency calculation on the kept TS, part of a 4.8 h job. The new record is the one the chain uses.
+  The old and new ts_freq records are reported side by side, as a check of reproducibility (reported only).
+- No paper in the library prescribes how a crashed job of a QM/MM chain is restarted. This is a procedural rule, and
+  its justification is that no calculation changes.
+
+A4.3 LEFT_QUEUE.txt AND JOBS WITHOUT A JOB OUTPUT
+This completes A2.2's added rule. The bundle that writes LEFT_QUEUE.txt lists a job when all of these hold:
+- it is in the run folder's SUBMITTED;
+- qstat does not list it;
+- it has no job output, or one without its last line;
+- the step it stopped in has no record;
+- that step's folder holds output the job wrote. This shows the job began; a job PBS deleted because the job it
+  waited on failed never began, and is not listed.
+One line per job: the job, its PBS id and the reason. spa_package.py reads a job listed this way as a machinery stop,
+whether or not its job output exists.
+
+For the three jobs of A4.1, the re-run bundle (A4.6) is the bundle that writes LEFT_QUEUE.txt, before anything is
+renamed. It then runs spa_package.py (the A4.5 version) on every run folder (reader run 2), and that output is
+committed whatever it shows, as A2.9 requires of every run of the script.
+
+A4.4 DIRECTION, AND WHAT THE RULE DOES NOT DEPEND ON
+Direction: none.
+- Which frames are re-run, and from which job, follows from where each job stopped (A4.1). That was fixed in October
+  and is the same under either rule. No barrier value enters.
+- Against the whole-folder re-run, the only difference is that passed steps are kept rather than computed again:
+  20000's R0 branch; 36665's TS and R0 branch; 50892's TS, TS frequencies, IRC, P_IRC and R0 branch. Computed again
+  from the same start with the same inputs, these would be expected to come out the same, up to numerical noise of
+  unknown sign (parallel runs may differ in the last digits). So neither rule favours a lower or a higher barrier.
+- The values the passed steps reached (WHAT HAS BEEN SEEN: E(TS) - E(R0) 12.620 and 14.005 kcal/mol for 36665 and
+  50892) were in the committed table when this was written. The rule keeps every passed step in every frame alike,
+  and was chosen for the reasons in A4.2, not on those values.
+- Leaving the three frames undecided, or dropping them, was considered and rejected. A2.2 fixes the 30 frames, and
+  excluding a frame after its results were seen would be a selection the protocol does not allow. If all three
+  landed at the lowest or the highest B_sp seen so far, the mean would be 14.33 or 15.12 (an illustration, not a
+  bound).
+
+A4.5 THE CODE (spa_package.py)
+These are the only changes:
+  (1) step_state: a job listed in LEFT_QUEUE.txt whose job output does not exist is a machinery stop ("left the queue
+      without a job output and without a record").
+  (2) classify, for chain steps:
+      - the instruction printed for a machinery stop is A4.2's;
+      - a chain step's _stop1 folder marks the frame as re-run, and a further machinery stop in its chain is a failure
+        ("a second machinery stop, after the re-run of SP_AMENDMENT4.txt A4.2");
+      - a whole run folder renamed _stop1 (A1.5's form) still makes a second stop a failure, as before.
+  (3) frame and report: a re-run frame is listed with its _stop1 folders. The header line and the table's first line
+      name this amendment, and the docstring says what changed.
+The statistics, the attrition rule, the selectivity check, the surroundings check, the table's columns and every
+number are untouched; the diff is in the code commit.
+
+Checks before this commit:
+- python3 spa_package.py selftest: 53 of 53 values agree. The statistics are unchanged.
+- test_spa_package_a4.py (new, committed beside the script): 19 cases on synthetic run folders, with the committed
+  and the amended version fed the same step records. Every case gives the state it should. The cases A4 does not
+  touch give the old version's state and text exactly. Every value (B_sp, B_eff, dR0, dE_rxn, E(TS) - E(R0) and the
+  TS mode) is the same in both versions.
+- On hpc1, before anything is renamed (A4.6 step 3): the committed and the amended script are run on the same run
+  folders once LEFT_QUEUE.txt is written. Their outputs may differ only in the header line, the table's first line,
+  the three frames' state and reason, and what follows from those (the attrition line, surroundings place 20000 and
+  the undecided list). Any other difference stops the bundle before any rename.
+
+A4.6 THE BUNDLE (on hpc1; its record is committed with its output)
+The steps run in order, and the bundle stops at the first check that fails. Nothing is written on hpc1 before every
+check of step 1 has passed, and nothing is renamed or submitted before the comparisons of steps 3 and 4 have passed:
+  1. Checks: the sources against the sha256 below; qstat answers and lists no job of the three run folders; the three
+     folders hold what A4.1 describes (the stopped job without job output and without a record; every kept step's
+     record PASS; the waiting jobs' step folders holding only the generator's files); free disk and quota at least
+     3 x 11 GB + 20 GB (A2.10).
+  2. Reported only: each stopped job's start and last write, and the node named in its *.hostnames files.
+  3. LEFT_QUEUE.txt written for the three jobs (A4.3). SD's spa_package.py is replaced by this amendment's, the
+     committed one kept on hpc1 as superseded_a4/spa_package.py (as x94 kept superseded_a2/spa_prepare.py), and
+     test_spa_package_a4.py is run there under hpc1's Python 3.6. Both versions of spa_package.py are run on every
+     run folder and compared (A4.5). The amended script's output (reader run 2) is kept for the commit, whatever it
+     shows.
+  4. A fresh generation of the three run folders into a scratch folder (spa_prepare.py, A3's version, sources
+     checked), compared with the run folders and with the sha256 each run folder's committed GENERATOR_LOG.txt
+     records. Every file must match byte for byte, with one exception: for f20000_r8_a1 alone, the seven job scripts
+     A3.2 changed may differ, each in its "#PBS -l select=" line only (as package_waves/x94/JOB_SCRIPT_DIFFS.txt
+     records). That folder was deferred under A3.3 and never resubmitted (SP_AMENDMENT3_ERRATUM1.txt).
+  5. The renames (A4.2 a) and the fresh step folders copied in (A4.2 b). The job scripts to be submitted are copied to
+     the run folder's a4_rerun/, with the scratch generation's GENERATOR_LOG.txt. SUBMITTED is kept as SUBMITTED_stop1,
+     and a new SUBMITTED of eight lines gives the re-run jobs their new ids. SP_PACKAGE_STATUS_20261028.md section 4
+     did the same for the r0 jobs, and A3.5 for SUBMITTED.wave1. The run folder's own job scripts and
+     GENERATOR_LOG.txt are left as they are.
+  6. Submission (A4.2 c), with A3's memory requests: job_ts 250 GB, the others 64 GB. Three jobs can start at once (one
+     at 250 GB, two at 64 GB). At most about 440 GB is requested at any time.
+
+f20000_r8_a1's re-run uses A3's job scripts. Its kept R0 branch ran under the first generation's requests (180 GB),
+which changes no calculation (A3 changed memory only). This closes SP_AMENDMENT3_ERRATUM1.txt's "resubmitted by the
+bundle that follows" for that folder.
+
+A4.7 AFTER THE RE-RUNS
+When the thirteen jobs have ended:
+- The re-run outputs are collected under A2.10's rule. The collection bundle writes LEFT_QUEUE.txt (A4.3) for any
+  re-run job that vanished, and reports 36665's two ts_freq records side by side.
+- spa_package.py is run again (A2.9), and its output is committed whatever it shows.
+- If f20000_r8_a1 fails finally, A2.4's replacement applies to surroundings place 20000 (frame 21634, S = ci).
+- The Phase 1 barrier is then decided by A2.3 as written.
+
+A4.8 LIMITATIONS ADDED (stated with the results)
+- This rule was written after the provisional ensemble had been read (WHAT HAS BEEN SEEN). It cannot move the
+  barrier either way (A4.4), and the write-up states when it was made.
+- A2.2's definition of a machinery stop does not say why a job vanished. A4.1's timing rules out a walltime end for
+  all three and makes a node failure likely for two, but the cause is not established.
+
+FILES AND CODE
+Unchanged by this amendment, as committed:
+  sha256 SP_PLAN.txt                    c8eadbd9a5546fe644fe85a2c7d3e7e47c7117bb61a449a51ce50fb6945df1a6
+  sha256 SP_AMENDMENT1.txt              8f6128713b07ffc8d257120567d0cd8436608dd8048fe9ffb2a29a35f561b5be
+  sha256 SP_ERRATUM1.txt                6e58146782f280de97d208be37e9f0af3b0f87c87a4cc6d8db0d301ff58bd199
+  sha256 SP_AMENDMENT2.txt              180a280a9f9193a7322e233941661bde79277e5008ffcb1e2fdf8dba948f459f
+  sha256 SP_AMENDMENT3.txt              9db6c287723d09c9b0914198bfef6fb7641502666bb3d677ae9c2f66bc062448
+  sha256 SP_AMENDMENT3_ERRATUM1.txt     0191f473968cacddf36297718b1232d3a615ed9821340c681f3b4fc52974c96b
+  sha256 23_c4_reactant/c4_bands.tsv    f5c5d2da15a9145ba364ef187ef077aedfc9e47c2189cdaf8662470dde756d34
+  what was seen (results dc5e381, package_reports/r1_20261201/):
+  sha256 SP_PACKAGE_REPORT.txt          7e1f2f7c26e23d57a4cc9985f90f65d4f62c57f1bf2ac8892358037548e08e76
+  sha256 SP_PACKAGE_TABLE.tsv           3df3ee6cdc3c7f1972f7bb75301f06864a594ebf70b8f1dfee4ffbb1dedca19b
+Code (chorismate-thesis-code, tier1-realism, phase1_system_dev/):
+  sha256 spa_package.py                 498a2142fbd077be988a749a70224dbb8518ce73929e3d84cdd27d5f00b5b132  changed (A4.5)
+    was, as SP_AMENDMENT2.txt records it 64d1efb6a8d2ce13f270670c713e70c77a8d4f66f1baad360847009d3392afb9
+  sha256 test_spa_package_a4.py         2db921fa06cab1f3d137f42b1cd81a5e90a97e5149bf99245607c1c834bfba08  new
+  unchanged: spa_package_stats.py dcd2bced..., spa_report.py c1e37662..., spa_stage.py eedf52fd... (SP_AMENDMENT2.txt);
+  spa_prepare.py 66c9f4a4... (SP_AMENDMENT3.txt).
+
+References: those of SP_PLAN.txt, SP_AMENDMENT1.txt, SP_ERRATUM1.txt, SP_AMENDMENT2.txt and SP_AMENDMENT3.txt. No
+new literature: A4.2 is a procedural rule.
