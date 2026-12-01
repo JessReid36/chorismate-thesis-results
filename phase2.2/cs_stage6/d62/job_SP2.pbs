@@ -1,0 +1,52 @@
+#!/bin/bash
+#PBS -N cm62_sp2
+#PBS -l select=1:ncpus=8:mem=48gb
+#PBS -l walltime=24:00:00
+#PBS -m ae
+#PBS -M 18660916@sun.ac.za
+#PBS -j oe
+#PBS -o /home/18660916/system_development/phase2.2/cs_stage6/d62/job_SP2.pbs.out
+# Stage 6 DIAGNOSTIC 62, round 1 (STAGE6_DIAGNOSTIC62_20261130.txt, section 3). Job SP2. It makes 24 single points in the order below (name, cap in s); one that fails does not stop the others.
+# No -q: the allocation is automatic. No step and no run is made twice: a folder that holds an output is left as it is.
+export PATH="/apps/openmpi/4.1.1/bin:$PATH"
+export LD_LIBRARY_PATH="/home/apps2/ORCA/6.0.1/lib:/apps/openmpi/4.1.1/lib:/apps/mambaforge/envs/medaka/lib:${LD_LIBRARY_PATH:-}"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ORCA=/home/apps2/ORCA/6.0.1
+W=/home/18660916/system_development/phase2.2/cs_stage6/d62
+cd "$W" || exit 1
+if ! mkdir .running_SP2 2>/dev/null; then echo "FAIL: another job holds .running_SP2 in $W"; exit 1; fi
+trap 'rmdir "$W/.running_SP2" 2>/dev/null' EXIT
+echo "job=SP2 host=$(hostname) start=$(date)"
+echo "free memory at start:"; free -g | head -2
+run() {
+  d="$W/$1"
+  if [ -e "$d/job.out" ]; then echo "$1 has an output already: not run again"
+  else ( cd "$d" && timeout -k 10 "$2" "$ORCA/orca" job.inp > job.out 2>&1 </dev/null ); echo "$1 orca_exit=$? normal=$(grep -c 'ORCA TERMINATED NORMALLY' "$d/job.out") $(date)"; fi
+}
+run B_n03_4_15_22 3000
+run B_n03_4_15_23 3000
+run B_n03_5_15_22 3000
+run B_n03_5_15_23 3000
+run B_n03_6_15_22 3000
+run B_n03_6_15_23 3000
+run B_n03_13_15_17 3000
+run B_n03_4_13_17 3000
+run B_n06_4_15_22 3000
+run B_n06_4_15_23 3000
+run B_n06_5_15_22 3000
+run B_n06_5_15_23 3000
+run B_n06_6_15_22 3000
+run B_n06_6_15_23 3000
+run B_n06_13_15_17 3000
+run B_n06_4_13_17 3000
+run B_n10_4_15_22 3000
+run B_n10_4_15_23 3000
+run B_n10_5_15_22 3000
+run B_n10_5_15_23 3000
+run B_n10_6_15_22 3000
+run B_n10_6_15_23 3000
+run B_n10_13_15_17 3000
+run B_n10_4_13_17 3000
+echo "end=$(date)"
+n=0; for r in B_n03_4_15_22 B_n03_4_15_23 B_n03_5_15_22 B_n03_5_15_23 B_n03_6_15_22 B_n03_6_15_23 B_n03_13_15_17 B_n03_4_13_17 B_n06_4_15_22 B_n06_4_15_23 B_n06_5_15_22 B_n06_5_15_23 B_n06_6_15_22 B_n06_6_15_23 B_n06_13_15_17 B_n06_4_13_17 B_n10_4_15_22 B_n10_4_15_23 B_n10_5_15_22 B_n10_5_15_23 B_n10_6_15_22 B_n10_6_15_23 B_n10_13_15_17 B_n10_4_13_17; do grep -q 'ORCA TERMINATED NORMALLY' "$W/$r/job.out" 2>/dev/null && n=$((n+1)); done
+echo "finished: $n of 24"

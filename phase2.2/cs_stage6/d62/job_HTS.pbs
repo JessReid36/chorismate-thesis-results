@@ -1,0 +1,41 @@
+#!/bin/bash
+#PBS -N cm62h_ts
+#PBS -l select=1:ncpus=8:mem=48gb
+#PBS -l walltime=168:00:00
+#PBS -m ae
+#PBS -M 18660916@sun.ac.za
+#PBS -j oe
+#PBS -o /home/18660916/system_development/phase2.2/cs_stage6/d62/job_HTS.pbs.out
+# Stage 6 DIAGNOSTIC 62, round 1 (STAGE6_DIAGNOSTIC62_20261130.txt, section 3). Job HTS. Its steps, in order: H_ts. A step whose check fails ends the job with an error, so that no job waiting on it starts.
+# No -q: the allocation is automatic. No step and no run is made twice: a folder that holds an output is left as it is.
+export PATH="/apps/openmpi/4.1.1/bin:$PATH"
+export LD_LIBRARY_PATH="/home/apps2/ORCA/6.0.1/lib:/apps/openmpi/4.1.1/lib:/apps/mambaforge/envs/medaka/lib:${LD_LIBRARY_PATH:-}"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ORCA=/home/apps2/ORCA/6.0.1
+W=/home/18660916/system_development/phase2.2/cs_stage6/d62
+cd "$W" || exit 1
+if ! mkdir .running_HTS 2>/dev/null; then echo "FAIL: another job holds .running_HTS in $W"; exit 1; fi
+trap 'rmdir "$W/.running_HTS" 2>/dev/null' EXIT
+echo "job=HTS host=$(hostname) start=$(date)"
+echo "free memory at start:"; free -g | head -2
+PY() { env -u LD_LIBRARY_PATH python3 "$W/cs6_d62_stage.py" "$@"; }
+quit() { echo "end=$(date)"; echo "finished: $1"; exit "$2"; }
+once() {   # folder: one ORCA run, never a second in the same folder
+  if [ -e "$W/$1/job.out" ]; then echo "$1 has an output already: not run again"
+  else ( cd "$W/$1" && "$ORCA/orca" job.inp > job.out 2>&1 </dev/null ); echo "$1 orca_exit=$? normal=$(grep -c 'ORCA TERMINATED NORMALLY' "$W/$1/job.out") $(date)"; fi
+}
+step() {   # folder: its start, the run, its check
+  PY prep "$W" "$1" || { echo "D62_$1_FAIL at its start"; quit "FAILED at $1" 1; }
+  once "$1"
+  PY check "$W" "$1" || { echo "D62_$1_FAIL at its check"; quit "FAILED at $1" 1; }
+  echo "D62_$1_PASS"
+}
+points() {   # folder of an optimisation that passed: the four single points on its last geometry; none of them stops the job
+  for s in $(PY sp "$W" "$1"); do
+    once "$1/$s"
+    PY spcheck "$W" "$1/$s" || true
+  done
+}
+step H_ts
+points H_ts
+quit "every step of HTS passed" 0
