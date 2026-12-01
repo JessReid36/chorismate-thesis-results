@@ -30,11 +30,14 @@ also match its files.
       - The first kind is the seven job scripts other than job_ts.pbs. Each of them differs from the committed
         script in exactly one line, its "#PBS -l select=" line, which goes from mem=250gb (job_ts_freq_irc) or
         mem=180gb (the other six) to mem=64gb.
-      - The second kind is GENERATOR_LOG.txt itself, which records those scripts.
+      - The second kind is GENERATOR_LOG.txt itself, which records those scripts (and, in its run-list line, the
+        folders generated in the same call).
       - job_ts.pbs is the same, byte for byte.
   (ii) Against the run folders on hpc1:
-      - f36665_r8_a1 and f50892_r8_a1 were regenerated under A3 on 21 October (x94). Every generated file and link,
-        GENERATOR_LOG.txt included, is the same, byte for byte.
+      - f36665_r8_a1 and f50892_r8_a1 were regenerated under A3 on 21 October (x94). Every generated file and link
+        is the same, byte for byte. GENERATOR_LOG.txt is the same except for one line, its run-list line
+        ("spa_prepare.py: N run(s) in this call: ..."; spa_prepare.py line 130). That line names every folder
+        generated in the same call: x94 regenerated all 32 folders at once, and this generation makes three.
       - f20000_r8_a1 was deferred and still holds the first generation. Its seven job scripts and its
         GENERATOR_LOG.txt differ, and must equal the committed ones. Every other file and link is the same.
 A difference of any other kind stops the bundle before anything is renamed or submitted.
@@ -48,3 +51,12 @@ checks. No input, threshold, check, job or reported quantity differs.
 DIRECTION
 
 None.
+
+CORRECTED BEFORE THIS FILE WAS PUSHED (1 December 2026, about 19:55)
+As first committed (local commit fbe72762, never pushed), (ii) said that f36665_r8_a1's and f50892_r8_a1's
+GENERATOR_LOG.txt would be the same byte for byte. The bundle's first run (19:36) stopped on exactly that, at
+f36665_r8_a1's GENERATOR_LOG.txt, the first file it compared for that folder, so it compared nothing after it. The
+cause is the run-list line, which spa_prepare.py writes into every folder's log and which differs between the two
+calls (32 runs in x94's; 3 in this one). The run-list line is now the only difference allowed. The resumed run
+compares every file again, and the bundle still stops on any other difference. The first run's printout is committed
+with the record (package_reports/r2_20261201/A4R_P1_PRINTOUT_run1.txt).
