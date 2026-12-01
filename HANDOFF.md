@@ -337,6 +337,10 @@ walltime produced nothing. The remaining frames run NEB-CI, which stops at the
 climbing image: measured run times 2.6 to 22.7 hours, mean 7.2, and about
 450 MB per frame against 22 GB, because no Hessian is built.
 
+*[Superseded 12 October 2026 by SP_PLAN.txt: every frame now gets a transition-state search, frequencies and an IRC,
+by a different protocol (an alternating TS search over an 8 A region, SP_AMENDMENT1.txt), not by this NEB-TS stage.
+The measurements in this paragraph stand. Correction recorded 1 Dec 2026 under SP_AMENDMENT2.txt A2.8 (results repo, 05_qmmm/24_sp_barriers/).]*
+
 Eight images are sufficient to place the saddle. Frame 47641 was rerun with
 NImages 16: the highest-energy image sits at fractional path position 0.647
 against 0.667 with eight images, and the energies agree to within

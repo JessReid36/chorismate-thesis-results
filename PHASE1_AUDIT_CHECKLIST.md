@@ -118,6 +118,9 @@ and the barrier is high. This is an observation, not a demonstrated cause.
    form 3.284, both near the middle). This would let the thesis say the saddle
    is genuine on a representative frame, not only on an atypical one.
 3. Full characterisation on every frame. Not warranted.
+   *[Superseded: SP_PLAN.txt (12 October 2026) adopted full characterisation on every ensemble frame - TS search,
+   frequencies, IRC and the minima reached from the IRC ends - by the stationary-point protocol of SP_AMENDMENT1.txt
+   and SP_AMENDMENT2.txt. Correction recorded 1 Dec 2026 under SP_AMENDMENT2.txt A2.8 (results repo, 05_qmmm/24_sp_barriers/).]*
 
 **Recommendation:** do 1, and do 2 if the ensemble shows frame 820 to be an
 outlier. Option 2 is roughly one extra frame's worth of TS work.

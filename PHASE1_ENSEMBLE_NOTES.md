@@ -46,6 +46,9 @@ frame 820, to establish that the saddle is genuine, and their result licenses th
 shortcut — NEB-CI reproduced the fully characterised barrier to 0.06 kcal/mol on
 that frame. The proxy is demonstrated on this system, not assumed.
 
+*[Superseded: from 12 October 2026 the TS optimisation, the frequencies and the IRC are repeated on every frame, by
+SP_PLAN.txt's stationary-point protocol (SP_AMENDMENT1.txt and SP_AMENDMENT2.txt). Correction recorded 1 Dec 2026 under SP_AMENDMENT2.txt A2.8 (results repo, 05_qmmm/24_sp_barriers/).]*
+
 ---
 
 ## 2. Optimised reactant geometries — five frames plus 820
