@@ -1,0 +1,50 @@
+Stationary-point barriers (SP) - AMENDMENT 4, ERRATUM 1. Written 1 December 2026, after SP_AMENDMENT4.txt was
+committed (results 2affe50) and before anything it describes has run on hpc1. SP_AMENDMENT4.txt stays as committed;
+this file corrects one sentence in it. It changes no decision, no rule, no number and no result.
+
+THE ERROR
+
+SP_AMENDMENT4.txt A4.6 step 4 reads:
+
+   "A fresh generation of the three run folders into a scratch folder (spa_prepare.py, A3's version, sources
+   checked), compared with the run folders and with the sha256 each run folder's committed GENERATOR_LOG.txt
+   records. Every file must match byte for byte, with one exception: for f20000_r8_a1 alone, the seven job scripts
+   A3.2 changed may differ, each in its "#PBS -l select=" line only (as package_waves/x94/JOB_SCRIPT_DIFFS.txt
+   records)."
+
+"For f20000_r8_a1 alone" is true of the comparison with the run folders on hpc1, and false of the comparison with
+the committed GENERATOR_LOG.txt. The committed inputs of all three folders are the first generation's
+(package_inputs_x83). A3's replacement job scripts were written on hpc1 and recorded in package_waves/x94/, but were
+never committed as files. Against the committed inputs, therefore, the seven job scripts differ in their memory line
+in every one of the three folders, as A3.4 and x94/JOB_SCRIPT_DIFFS.txt record. The error was found while the bundle
+that applies A4.6 was being written, by reading the committed job scripts (their "#PBS -l select=" lines show the
+first generation's 180 and 250 GB).
+
+WHAT IS TRUE
+
+The fresh generation is compared twice. In both comparisons the scratch generation's own GENERATOR_LOG.txt must
+also match its files.
+  (i) Against each run folder's committed inputs: the committed GENERATOR_LOG.txt and the eight committed job
+      scripts.
+      - Every generated file and link is the same, byte for byte, in all three folders, except two kinds of file.
+      - The first kind is the seven job scripts other than job_ts.pbs. Each of them differs from the committed
+        script in exactly one line, its "#PBS -l select=" line, which goes from mem=250gb (job_ts_freq_irc) or
+        mem=180gb (the other six) to mem=64gb.
+      - The second kind is GENERATOR_LOG.txt itself, which records those scripts.
+      - job_ts.pbs is the same, byte for byte.
+  (ii) Against the run folders on hpc1:
+      - f36665_r8_a1 and f50892_r8_a1 were regenerated under A3 on 21 October (x94). Every generated file and link,
+        GENERATOR_LOG.txt included, is the same, byte for byte.
+      - f20000_r8_a1 was deferred and still holds the first generation. Its seven job scripts and its
+        GENERATOR_LOG.txt differ, and must equal the committed ones. Every other file and link is the same.
+A difference of any other kind stops the bundle before anything is renamed or submitted.
+
+WHY IT CHANGES NOTHING
+
+A4.6's purpose is unchanged: to show that the fresh step folders and job scripts are the generator's, differing
+from what ran before only where A3 changed the memory requests. The corrected statement is the one the bundle
+checks. No input, threshold, check, job or reported quantity differs.
+
+DIRECTION
+
+None.
