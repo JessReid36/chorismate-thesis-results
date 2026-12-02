@@ -1,0 +1,93 @@
+STAGE 6 - DIAGNOSTIC 62 - NOTE 2 (2 December 2026)
+The free chain was stopped at F_tsfreq by a wrong in-job check; it is continued from F_irc. No run is repeated.
+================================================================================================================
+
+This is a dated note to STAGE6_DIAGNOSTIC62_20261130.txt. It changes no word of that text and no reading of it.
+It is written and committed, with the inputs it describes, before any job of the continuation is submitted. It
+is Claude's proposal; the jobs run only when Jessica runs the blocks.
+
+1. WHAT HAPPENED
+
+   Round 1 was submitted on 1 December 2026 (jobs 430803 to 430816). On 2 December job FFI (430807), the free
+   chain's second job, ended with "finished: FAILED at F_tsfreq". The scheduler then removed the three jobs that
+   waited on it, FRI (430808), FRF (430809) and FPI (430810). So F_irc, F_rirc, F_rircfreq and F_pirc never ran.
+   The first part of the round and the held chain are not touched by this.
+
+   SEEN IN A READ-ONLY LOOK ON hpc1 ON 2 DECEMBER, NOT YET IN A COMMITTED FILE (the files come home with the
+   chains' harvest, and the committed reader reads them then): the in-job record of F_tsfreq says status=FAIL,
+   "reason=not 24 displaced atoms and 144 displacements", central_differences=used, displaced_atoms=None,
+   displacements=144, run_seconds=20561. F_tsfreq's output holds the lines "Central differences ... used" and
+   "Number of displacements ... 144", a block of vibrational frequencies with one line marked as an imaginary
+   mode, and ORCA's line of normal termination; its Hessian file is there. Nothing is read from that look.
+
+2. WHY IT IS THE MACHINERY THAT STOPPED, AND NOT A RESULT
+
+   a. F_tsfreq's committed input opens "! CAM-B3LYP D3BJ def2-SVPD def2/J RIJCOSX TightSCF NumFreq" and names no
+   atoms. The first in-job program asked its output for a line "Number of displaced atoms" saying 24: its check
+   is "fail(W, step, "not %d displaced atoms and %d displacements" % ((21, 126) if held else (24, 144)), it)".
+   ORCA prints that line where a list of atoms was given, and only there, as far as the record shows: the held
+   form's committed output of FORMS TEST 2B has "Number of displaced atoms ... 21", and the October relaxation
+   relax/S6-C/TS_opt2, whose input gave "Hybrid_Hess {0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22
+   23} end", has "Number of displaced atoms ... 24". A plain frequency job has no such line, so the check found
+   none and stopped the job, though the count it stands for, 144 displacements, was there.
+
+   b. THE CHECK WAS WRONG AND IT IS CLAUDE'S. The free frequency form was not run on hpc1 in the forms tests,
+   which ran the held one; and the dry run's stand-in for ORCA printed the line because it was written to the
+   check's own expectation.
+
+   c. The in-job program says of itself: "Its words decide only whether a job goes on. NO READING IS TAKEN FROM
+   THEM: the committed readers read every number anew from the outputs." The text's P4, "exactly one imaginary
+   mode of magnitude >= 20 cm-1", is read for the free arm by the committed reader cs6_d62b.py on ORCA's own
+   list in F_tsfreq's output. That reading is not made here and is not changed by this note.
+
+   d. This is not the resend of section 0, item A ("A job cut off at its limit may be sent again once from its
+   last geometry, and this is reported."). No job was cut off and no ORCA run is made a second time.
+
+3. WHAT IS DONE
+
+   a. The free chain goes on from the step after F_tsfreq, by four new jobs: FFI2 (F_tsfreq's check once more,
+   without any ORCA run, then F_irc), FRI2 (F_rirc and its four single points), FRF2 (F_rircfreq), FPI2 (F_pirc
+   and its four single points). FRI2 and FPI2 wait on FFI2, FRF2 on FRI2, as before. Every step's job.inp is the
+   committed one.
+
+   b. They call a second in-job program, cs6_d62_stage2.py (sha256
+   08d0b89c0565ac52fc16efb5765594f5eb4f68bf361e72972a47ab3fefb769eb), which is the committed cs6_d62_stage.py
+   with two changes and no other. ONE: a free frequency step is asked for 144 displacements, and for 24
+   displaced atoms only where ORCA prints such a line; the held check is as it was (21 and 126). F_rircfreq is a
+   plain frequency job too and would have been stopped in the same way. TWO: a step that already has a record
+   keeps it; its new record is written to STAGE_RESULT_2.txt, once, and a step's record is read from there where
+   there is one. So F_tsfreq's first record stays as the first program wrote it.
+
+   c. Seven files are added beside the 138 committed inputs of d62/, which are not touched: cs6_d62_stage2.py,
+   job_FFI2.pbs, job_FRI2.pbs, job_FRF2.pbs, job_FPI2.pbs, submit2.sh and INPUT_CHECKSUMS_2.sha256 (sha256
+   f28650c227005890c33d277ecead9346721a8455cc75ad1ec728823531f4acb7). cs6_d62_prepare2.py forms them from the
+   committed job scripts by replacements that are each asserted to apply once. The chains are harvested by
+   cs6_d62b2_harvest.sh, the committed harvest with the four new jobs added to those it waits for; the committed
+   reader is used unchanged.
+
+4. WHAT IS NOT DONE
+
+   F_tsfreq is not run again; its output, its Hessian file and its first record are left as they are. No
+   committed input, program, pre-registration or result is edited. The held chain is left alone: its frequency
+   form prints the line the first program asks for. No reading, tolerance or word of the text changes; whether
+   F_tsfreq passes P4 is for the committed reader to say at the harvest.
+
+5. HOW IT WAS TESTED, AND WHAT WAS NOT
+
+   a. On stand-ins only. The stand-in for ORCA was first made to print what the look shows for a plain frequency
+   job (no line of displaced atoms). With it the committed job scripts and the first in-job program stop as hpc1
+   did, with the same record. From that tree the four new job scripts pass, F_tsfreq's first record is unchanged
+   byte for byte, and a second run of FFI2 refuses to write a third record. A line of displaced atoms saying 23,
+   143 displacements, and a missing output each stop FFI2. The committed reader, unchanged, reads the resulting
+   tree, and reads the tree as it stood at the stop.
+
+   b. NOT TESTED: the free arm's plain IRC has still never run on hpc1 in this set-up, so F_irc may meet a
+   difference of the same kind; if it does, the job stops and nothing is lost but time. The second program's
+   check was written to the lines of one look, not to a committed output.
+
+6. DIRECTION AND COST
+
+   DIRECTION on any barrier or lowering: none; no number is formed or changed here. COST, AN ESTIMATE AND NOT A
+   MEASUREMENT: an IRC, two minimisations with eight single points, and one frequency job of the kind that took
+   5.7 hours; about one to three days by the clock if the queue lets them start. Claude's estimates have run
+   low.
