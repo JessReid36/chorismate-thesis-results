@@ -1,0 +1,163 @@
+SP_C1_THERMAL.txt - zero-point and thermal corrections for the stationary-point package (audit item C1)
+Results repo, 05_qmmm/24_sp_barriers/. Written 1 December 2026, while frames 20000, 36665 and 50892 are being re-run
+under SP_AMENDMENT4.txt. Committed with its reader (code repo, phase1_system_dev/sp_thermo.py) before any zero-point,
+thermal or enthalpy value of the package has been read.
+
+It adds one quantity beside SP_AMENDMENT2.txt A2.3's barrier and changes nothing in the package: which frames are
+complete, B_sp, B_eff, the ensemble statistics, the surroundings check and the Phase 1 barrier stay as A2.3 and
+SP_AMENDMENT4.txt define them. It lifts, for the comparison with experiment only, SP_PLAN.txt's limitation "Potential
+energies only (no zero-point or thermal terms)".
+
+WHY
+A2.3 compares the B_sp ensemble mean with the experimental activation enthalpy, 12.7 +- 0.4 kcal/mol (Kast, Asif-Ullah
+& Hilvert 1996, as Ranaghan et al. 2004 and Claeyssens et al. 2011 quote it). B_sp is a potential-energy barrier; the
+experimental value is an enthalpy and includes zero-point and thermal energy. PHASE1_AUDIT_CHECKLIST.md item C1 asks for
+the corrected barrier to be reported beside the potential-energy one. For this reaction in BsCM, Claeyssens et al. 2011
+(p. 1581) estimate that zero-point and thermal energy lower the barrier by 1.5 and 0.1 kcal/mol; that is an indication
+of size from another model and level of theory, not a target. Every frequency job needed already exists (SP_PLAN.txt
+P4, P8; the package's eight jobs per frame), so C1 needs no new calculation.
+
+C1.0 WHAT HAS BEEN SEEN BEFORE WRITING
+The package's energies and barriers were seen in reader runs 1 and 2 (SP_AMENDMENT4.txt A4.4 lists them). For C1 only
+the structure of the frequency files was read. Numbers were masked, or reduced to counts and agreement statistics. No
+zero-point energy, thermal correction or enthalpy was summed, printed or compared between two states, for any frame.
+- Frame 42436 (f42436_r8_a1; ts_freq, r_irc_freq and r0_freq from the committed archives):
+  - The inputs: QMAtoms and ActiveAtoms are both the 24 substrate atoms 6207-6230 (0-based).
+  - ORCA's partial-Hessian header: 66 atoms, 24 displaced, 144 displacements (central differences). The other 42 are
+    "fixed atoms (distance cutoff)", the extension shell that ORCA adds around the active atoms. The ORCA 6.1 manual
+    (Overview on ORCA's Multiscale Implementation) says "the extension shell atoms are automatically used as 'frozen'
+    atoms" in the PHVA; the files show the same.
+  - freq.hess: the 24 atoms coupled in the Hessian are the active atoms (element order equal; geometry equal to
+    start.xyz's to 3e-8 A). Each of the 42 frozen atoms has a diagonal block of exactly 1e-6 Eh bohr^-2 times the
+    identity and no coupling to any other atom. The frozen shell has 42 atoms in all three states, but different atoms:
+    C5 H21 N7 O8 S1 at the TS, C6 H21 N6 O8 S1 at R_IRC, C6 H21 N7 O7 S1 at R0.
+  - ORCA's printed modes: at the TS 6 zero, 1 imaginary and 191 positive; at R_IRC and R0, 6 zero and 192 positive.
+    120 of the positive modes have less than 1% of their squared amplitude on the substrate: they are the frozen
+    atoms' placeholder modes. The other 72 lie on the substrate. ORCA's thermochemistry lists 190 modes at the TS and
+    191 at R_IRC and R0.
+  - The substrate block recomputed (72 x 72, mass-weighted, no projection): 72 modes, one negative at the TS (within
+    0.09 cm-1 of ORCA's printed imaginary mode), none at R_IRC or R0. None lies below 50 cm-1; two lie between 50 and
+    100 cm-1. The eigenvalue routine agrees with numpy's to 4e-11 cm-1.
+  - ORCA's printed modes against the block: of those lying at least 99% on the substrate, 56 of 58 (TS, R_IRC) and 56
+    of 60 (R0) are within 1 cm-1 of a block frequency, and the worst is 2.8 cm-1 off. The 12 to 14 modes that ORCA
+    mixes with the frozen atoms are up to 16 cm-1 off.
+- Frame 820 (05_qmmm/18c_reduced_region/ts_reduced.out, 05_qmmm/18e_reactant_reduced/reactant_freq.out), counts only:
+  - Each partial Hessian has 102 displaced atoms, of 181 at the TS (79 frozen) and of 180 at the reactant (78 frozen).
+    For the TS, this is the final frequency analysis, after OPTIMIZATION RUN DONE; the analysis before cycle 1 had 24.
+  - ORCA's thermochemistry lists 533 modes at the TS and 531 at the reactant. Normal modes are printed: 306 modes lie at
+    least 1% on the displaced atoms, as many as they have degrees of freedom, one of them imaginary at the TS.
+  - No freq.hess was kept for frame 820.
+
+C1.1 WHY ORCA'S PRINTED THERMOCHEMISTRY IS NOT USED
+- The placeholder modes. The frozen atoms' placeholder block gives modes of 5140.49 x sqrt(1e-6 / m) cm-1: 5.1 for H,
+  1.5 for C, 1.4 for N, 1.3 for O and 0.9 for S. Each such mode adds about RT (0.59 kcal/mol) to ORCA's thermal energy,
+  about 70 kcal/mol per state for about 120 modes. Between the TS and the reactant they cancel only when both states
+  list the same number of them, and nearly cancel otherwise.
+  - In frame 42436 the numbers match (119 listed in each state).
+  - In frame 820 they do not. The TS has one frozen atom more, so three more placeholder modes, which alone adds about
+    +1.8 kcal/mol to ORCA's printed TS - reactant difference.
+  - Which atoms the distance cutoff picks depends on each state's geometry, so a mismatch can occur in any frame.
+- The projection. ORCA projects translation and rotation out of the whole partial Hessian (66 atoms here). This mixes
+  the substrate's lowest modes with the placeholders and shifts them by up to 16 cm-1.
+The printed totals are therefore reported beside the primary (S1), but not used.
+
+C1.2 THE QUANTITY (primary)
+For each complete frame (spa_package.py, unchanged):
+  dH_sp  = H_vib(TS) - H_vib(R_IRC)
+  dH#_sp = B_sp + dH_sp, the primary, compared with experiment (C1.5)
+  dH_eff = H_vib(TS) - H_vib(reactant of B_eff). That reactant is R0 when R0 passed with its frequencies and lies below
+           R_IRC (spa_package.py's lower_bound); otherwise it is R_IRC.
+  dH#_eff = B_eff + dH_eff, beside the primary, as A2.3 gives B_eff beside B_sp.
+H_vib of one state is computed as follows.
+- Hessian: read from the job's freq.hess (ts_freq, r_irc_freq or r0_freq).
+- Block: the substrate's 3N x 3N block (N = 24, the atoms ORCA displaced), mass-weighted with the masses in freq.hess.
+  It is diagonalised as it is. Nothing is projected out: the fixed surroundings leave the substrate no free
+  translation or rotation, so its 3N modes are all vibrations, six of them the substrate's hindered translations and
+  rotations in the active site. This is the partial Hessian vibrational analysis of Li & Jensen (Theor. Chem. Acc.
+  2002, 107, 211-219), in which the fixed atoms have infinite mass.
+- Frequencies: nu = 5140.4871 x sqrt(eigenvalue) cm-1 (CODATA 2018), negative for a negative eigenvalue. Unscaled.
+- Sum: over the real modes, the harmonic zero-point energy plus the thermal vibrational energy at T = 298.15 K:
+    H(nu) = R theta (1/2 + 1 / (exp(theta / T) - 1)),  theta = h c nu / k,  R = 1.987204259e-3 kcal mol-1 K-1.
+  A vibration adds the same to the energy and the enthalpy.
+- The TS's reaction mode, its one counted imaginary mode, is left out. Any other negative eigenvalue smaller than 20
+  cm-1 in magnitude, at any state, is left out of the sum and listed.
+- Not added: translation, rotation and pV. The bound substrate has no free translation or rotation of its own, and
+  these terms would cancel between the TS and the reactant.
+- The zero-point part (dZPE) is reported as well.
+
+C1.3 THE CHECKS (per frequency folder; spa_package.py has already checked the jobs themselves)
+A  The atoms coupled in freq.hess are freq.inp's ActiveAtoms: the same number and element order as start.xyz's atoms
+   at those indices, and every pairwise distance equal to start.xyz's within 1e-4 A.
+B  Every other atom's diagonal block is a multiple of the identity, and it has no coupling to any other atom.
+C  freq.out's list of displaced atoms (1-based) is the same set of atoms.
+D  The substrate block is symmetric to 1e-8 of its largest element.
+E  Counted imaginary modes (at least 20 cm-1 in magnitude, as spa_stage.py's IMAG_MIN) in the block: exactly one at the
+   TS, none at R_IRC or R0.
+If a check fails, the frame has no dH#_sp (or no dH#_eff, if the failing job is R0's). It is listed with the reason.
+Nothing is put in its place, and neither S1 nor S3 replaces it.
+
+C1.4 BESIDE, NOT CHOSEN
+These are reported per frame and as ensemble statistics, never in place of the primary.
+S1  ORCA's printed totals: ("Total Enthalpy" - "Electronic energy") of the TS minus that of R_IRC. A frame where the
+    two states list different numbers of placeholder modes is flagged. S1 - primary is reported.
+S2  The block frequencies of C1.2, with the quasi-RRHO enthalpy of Li, Gomes, Sharada, Bell & Head-Gordon (J. Phys.
+    Chem. C 2015, 119, 1840-1850), which damps each mode's harmonic enthalpy towards the free rotor's RT/2:
+      H_q(nu) = w H(nu) + (1 - w) RT/2,  w = 1 / (1 + (nu0 / nu)^4),  nu0 = 100 cm-1.
+    It shows how much the lowest modes carry.
+S3  ORCA's printed frequencies of the modes lying at least 1% of their squared amplitude on the displaced atoms. Their
+    number must equal three times the number of displaced atoms (otherwise no S3), and the real ones are summed as in
+    C1.2. S3 - primary measures ORCA's projection.
+
+C1.5 STATISTICS AND THE COMPARISON
+- dH#_sp: A2.3's primary statistics, over the complete frames with a dH#_sp (n, mean, sd, sem, 95% confidence interval
+  of the mean with the t-distribution and n - 1 degrees of freedom, median, range).
+- The comparison with the experimental activation enthalpy, 12.7 +- 0.4 kcal/mol: the mean minus 12.7, and whether
+  12.7 lies inside the 95% confidence interval. Descriptive; there is no pass or fail.
+- Beside the primary: the same statistics for dH_sp, for dZPE_sp, for B_sp over the same frames, and for dH#_eff.
+- Claeyssens et al. 2011's 11.3 +- 1.8 is a potential-energy barrier. It stays compared with B_sp (A2.3), not with
+  dH#.
+- The Phase 1 barrier remains B_sp's ensemble mean (A2.3). dH#_sp is the like-for-like comparison with experiment,
+  given beside it.
+- Frame 820: beside, not averaged.
+  - Its Hessians were not kept, so it gets S3 only: dH from its two printed outputs, and 16.00 + dH, where +16.00 is
+    BARRIER_FINAL.md's consistent-region barrier.
+  - Its partial Hessian moved 102 atoms, not 24, so it is a different model. This is stated with the value.
+  - Its S1 is shown with the two states' numbers of listed modes.
+
+C1.6 WHEN
+- sp_thermo.py runs on the same folders as spa_package.py, at every package reader run from now on. It counts as
+  undecided exactly what spa_package.py counts, so its RESULT line matches.
+- The C1 result is the output of the run that accompanies the package reader's first FINAL output (A2.9).
+- Earlier outputs are PROVISIONAL. They are recorded and may be read, as the package's are, but they are not quoted.
+- Records go with the package reader's: SP_C1_REPORT.txt (the printout) and SP_C1_TABLE.tsv, in the same
+  package_reports folder.
+- Frame 820's inputs are its two committed outputs: ts_reduced.out (sha256 e1161797...933d) and reactant_freq.out
+  (11d62793...5e14).
+
+C1.7 DIRECTION AND LIMITATIONS
+Direction: none chosen. The method was fixed from the files' structure (C1.0, C1.1) before any thermal value. The
+correction can raise or lower the barrier. Claeyssens et al. 2011's estimate suggests it lowers it, by about 1.6
+kcal/mol; C1 reports whatever the files give, whichever way that moves the comparison with experiment.
+Limitations, stated with the result:
+- Only the substrate vibrates. The surroundings' vibrations, and the substrate's coupling to them, are left out
+  (SP_PLAN.txt: "PHVA tests only the substrate block of the Hessian"). Vester & Olsen 2024 (J. Chem. Theory Comput.)
+  assess the partial-Hessian approximation in QM/MM.
+- The surroundings are frozen at the MD structure, as in the package.
+- Harmonic and unscaled. A scale factor s would multiply dZPE by s.
+- B3LYP-D3(BJ)/def2-SVP, as the package.
+- The computed value is at 298.15 K. The experimental activation enthalpy comes from the temperature dependence of the
+  rate.
+- No entropy. dH# is an enthalpy; A2.3's free-energy estimators stay on potential energies, and C1 does not change
+  them.
+
+C1.8 CODE AND FILES
+Code repo, branch tier1-realism, phase1_system_dev/, committed together with this file (the code commit names it):
+  sha256 sp_thermo.py        98070c3b4533389360ec0307e98dc2a2b53c9b13d33f8add09229234c87f49f0
+  sha256 test_sp_thermo.py   5af968faed70e826f1f05b69703a4595f9c4423a50684e8849775e5f777eebc4
+- sp_thermo.py: Python 3.6, standard library. It imports spa_package.py (498a2142) and spa_package_stats.py (dcd2bced)
+  unchanged. "sp_thermo.py selftest" checks the eigenvalue routine, the conversion and the formulas against 44 values
+  computed independently (numpy 2.5.3; mpmath 1.4.1 by a separate route), then runs the statistics selftest (53 values).
+- test_sp_thermo.py: 41 checks on synthetic ORCA files whose expected frequencies are known by construction:
+  each check A-E failing on its own; a small negative mode; the reaction mode; one frozen atom more; S1, S2 and S3;
+  B_eff's reactant; the frame logic; the report's PROVISIONAL and FINAL; frame 820's last analysis.
+- Before the commit, both were run on the PC. Before the first reader run, they are run on hpc1 (Python 3.6.8).
