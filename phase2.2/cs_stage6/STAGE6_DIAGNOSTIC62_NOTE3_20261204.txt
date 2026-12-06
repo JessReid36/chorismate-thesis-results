@@ -1,0 +1,135 @@
+STAGE 6 - DIAGNOSTIC 62 - NOTE 3 (4 December 2026)
+The held control's reactant end did not pass P8 by one small imaginary mode; it is re-optimised from there, nudged
+along that mode one way and the other. Round 1's reading stands.
+================================================================================================================
+
+This is a dated note to STAGE6_DIAGNOSTIC62_20261130.txt. It changes no word of that text and no reading of round 1
+(STAGE6_DIAGNOSTIC62_ROUND1B_RESULT_20261204.txt, results d492b1c4). It is written and committed, with the inputs it
+describes, before either of its jobs is submitted, and its reader is committed and pushed before any of their outputs
+is read. Jessica asked for it on 4 December 2026 ("yes followup on imaginary mode", then "yes" to the plan). It is
+Claude's proposal; the jobs run only when Jessica runs the blocks.
+
+1. WHAT ROUND 1 READ (committed; quoted from the result)
+
+   The held arm's TS: "R62.4: PASSED". Its path: the IRC's two ends passed P5 and both ends minimised passed P6, but
+   at R_IRC (H_rirc) the frequencies of H_rircfreq gave "Imaginary of 20 cm-1 or more: -43.45", with ORCA's own list
+   for the held run "shown and not counted: -29.67"; so "P8 ("a minimum has no counted imaginary mode"): NOT PASSED",
+   "R62.5: NO PATH (P5: passed; P6 reactant's end: PASSED; P6 product's end: PASSED; P8: not passed)" and "NO B:
+   R62.5 is NO PATH." That reading stands as committed. Nothing here is read in its place.
+
+2. WHAT THE MODE IS (DERIVED from committed files by cs6_d62c_prepare.py and a separate numpy calculation; it decides
+   nothing)
+
+   a. On the 63 by 63 block of the moving atoms in H_rircfreq/job.hess, weighted with that file's masses and nothing
+      projected out (as round 1 counts), the lowest value is -43.45 cm-1 and the next +30.67 cm-1. In the mode's
+      Cartesian displacement the atoms that move most are H1, H2 and C0 (relative 1.00, 0.86, 0.74), then C3 (0.27)
+      and O7 (0.21). C0 is the carbon of the enol ether's terminal CH2, the one that bonds to C12; the vinyl group
+      turns about C3-O7, and C3's other neighbour, C4, is an anchor. With the atom that moves most moved 0.10 A,
+      C0-C12 goes from 3.481 A to 3.439 A one way and 3.525 A the other; O7-C8 does not change.
+   b. H_rirc met ORCA's default thresholds (TolE 5.0e-06 Eh, TolMAXG 3.0e-04 and TolRMSG 1.0e-04 Eh/bohr, TolMAXD
+      4.0e-03 and TolRMSD 2.0e-03 bohr, as its job.out prints them), the last only just: its last table has MAX step
+      0.0039812 bohr against 0.0040000, MAX gradient 1.74e-04 against 3.0e-04 Eh/bohr.
+   c. Beside it, from committed results: H_R0 of the first part, the held reactant optimised from the frame's R,
+      lies 1.09 kcal/mol below H_rirc at def2-SVPD (dianion single points -836.3279814976 and -836.3262389049 Eh),
+      with C0-C12 3.499 A against 3.481 A. H_R0 has no frequency job (the text, section 0, item F).
+   d. CLAUDE'S READING, NOT MEASURED: a nearly flat stretch of the surface along a soft swing beside an anchor, where
+      default thresholds stopped short of the minimum. That is the usual cause of a small imaginary frequency at an
+      optimised minimum, and the usual remedy is to displace the structure along the mode and optimise again with
+      stricter thresholds (seen in the documentation of the ADF program, "Imaginary Frequencies", and in a guide of
+      the College of Chemistry computing facility, Berkeley, "Removing imaginary vibrational frequencies"; both seen
+      in search results only, not read in full). The re-optimisations test the reading; they do not assume it.
+
+3. WHAT IS DONE (the inputs of d62h/, formed by cs6_d62c_prepare.py from committed files of d62/)
+
+   a. Two re-optimisations of the held control's reactant, Hp_rirc and Hm_rirc. Each starts from H_rirc/job.xyz
+      with the 21 moving atoms moved along the mode of 2a, scaled so that the atom that moves most moves 0.10 A:
+      Hp in the direction in which C0-C12 shortens, Hm the other. The anchors (4, 15, 23) and the sphere (atom 24)
+      are copied line for line from H_rirc/job.xyz. The sign is fixed by the geometry, not by an eigenvector
+      routine.
+   b. Same level, same hold, same QMMM form as H_rirc. Their job.inp is H_rirc's committed one with "Opt" replaced
+      by "TightOpt" and no other change (section 4).
+   c. Each optimisation that passes its in-job check gets the four single points of round 1 (the committed
+      sp_templates, unchanged) and a frequency job whose input is H_rircfreq's committed one, unchanged.
+   d. Two jobs, HP and HM (PBS names cm62r_p and cm62r_m), each running its optimisation, its four single points
+      and its frequency job; neither waits on the other. 8 cores, 48 GB, 168 hours, no queue named, as in round 1.
+      In-job program: the committed cs6_d62_stage2.py, unchanged; it already reads a step named *_rirc as a
+      reactant's end and checks a held frequency job for 21 displaced atoms and 126 displacements.
+   e. A new folder, d62h/, beside d62/ on hpc1 and in the results repository. d62/ is not touched.
+
+4. A DEPARTURE FROM THE TEXT, NAMED: TIGHTOPT FOR THE TWO RE-OPTIMISATIONS
+
+   The text (section 2) keeps ORCA's default thresholds for round 1: "Here: ORCA's default thresholds. DIRECTION: not
+   known; small." The two re-optimisations use ORCA's TightOpt, because a soft mode on a flat surface is what default
+   thresholds leave unsettled; their outputs print the thresholds used, and the reader prints them. The TS (H_ts) and
+   the product's end (H_pirc) are not run again and stay at the default. DIRECTION on the held barrier: each start
+   lies on the downhill side of the negative curvature, a minimisation only lowers its energy from its start, and a
+   stricter one goes at least as far down the same descent; so the re-optimised reactant is expected at or below
+   H_rirc's energy (the reader prints the difference, N3.4): TOWARD A HIGHER held barrier than H_rirc would give;
+   size not known. Whether rounds 2 and 3 use TightOpt for a reactant's end is not decided here.
+
+5. HOW IT IS READ (cs6_d62c.py, committed and pushed before any output is read)
+
+   N3.1  Each re-optimisation is read as R62.5 reads the reactant's end: P6, section 4's (a) to (e), with the
+         readings of the text for the control that round 1 made and quoted in its result; and P8 on its frequency
+         job, counted as R62.4 counts P4 in the held arm (the 63 by 63 block, masses from the Hessian file, nothing
+         projected out; ORCA's list shown and not counted). Both passed: A MINIMUM.
+   N3.2  THE CHOICE, fixed before any output. Both minima: the one with the lower dianion single point at def2-SVPD
+         on its last geometry; where the two differ by less than 0.01 kcal/mol, Hp, and both are printed. One: that
+         one. None: NOT RESOLVED, and no B. A finer integration grid would be the next step then; it changes the
+         level, so it is for Jessica to decide and is not set here.
+   N3.3  THE HELD BARRIER BESIDE ROUND 1. B(N3) = E(H_ts) - E(the chosen reactant), at def2-SVPD and at def2-TZVPD,
+         from the dianion single points on the last geometries (the form round 1 uses for B), H_ts's read anew from
+         its committed outputs. It is formed only where round 1 read R62.4 PASSED and P5 passed in the held arm.
+         The text's direction for the held arm is printed beside it ("TOWARD A LOWER BARRIER than a substrate that
+         is free, and than any softer hold"), and so is section 4's. Round 1's "R62.5: NO PATH" and "NO B" stand
+         as committed; B(N3) is reported beside them, never in their place.
+   N3.4  Printed beside, deciding nothing: each re-optimisation's dianion less H_rirc's at both levels; how far it
+         moved from H_rirc and from H_R0 (internal RMSD after the best fit, C0-C12, O7-C8, the dihedrals C0-C3-O7-C8
+         and O7-C8-C17-O19); P7 as round 1 prints it, with H_R0: dR0 and E(H_ts) - E(H_R0); and the load on the
+         anchors (as R62.9) at the chosen reactant.
+   GATES (a gate that fails writes nothing): this note and the text by sha256; every program used committed and
+         unmodified; every input of d62h is what the committed prepare program forms from the committed files of
+         d62; round 1's chains are committed, with exactly one ROUND1B result whose held arm reads R62.4 PASSED and
+         R62.5 NO PATH with P5 passed; round 1's Hessian routine reproduces ORCA's list for relax/S6-C (0.10 cm-1);
+         every output echoes the input beside it; every link is byte for byte (a frequency job's start is its
+         optimisation's last geometry, a single point's substrate is that geometry's 24 atoms); no anchor and no
+         sphere moved, and ORCA's fixed atoms are 4, 15 and 23 alone; the reader's count of imaginary modes equals
+         the in-job program's record.
+   By R62.13 nothing here is quoted as a result, and no design is kept or dropped on it.
+
+6. WHAT IS NOT DONE
+
+   No committed input, output, program, pre-registration or result is edited. H_rirc and H_rircfreq are not run
+   again; neither is the TS, the IRC, the product's end, or anything of the free arm. This is not section 0's item A
+   (no job was cut off) and not the conformer search inside the hold of section 6. H_rircfreq's Hessian file is not
+   given to ORCA as a starting Hessian: it covers the 24 atoms while the held system has 25 (the sphere), and an
+   optimisation reading such a file has not been tried here; the nudge alone is the usual remedy. No reading,
+   tolerance or word of the text changes.
+
+7. HOW IT WAS TESTED, AND WHAT WAS NOT
+
+   a. The prepare program: run twice in the sandbox, with the same bytes each time; its two starts agree with an
+      independent numpy calculation of the same mode to 1e-14 A; the anchors' and the sphere's lines are H_rirc's.
+   b. The job scripts with the committed in-job program, on a stand-in hpc1, with a stand-in for ORCA that writes
+      COMMITTED OUTPUTS OF ROUND 1 in place of new ones (H_rirc's optimisation with its echoed input set to the new
+      one, H_rirc's single points, H_rircfreq's frequencies, and for one of the two jobs a Hessian file altered so
+      that its imaginary value turns real): both jobs pass or stop at the checks they should, and a second run of a
+      job makes no run twice.
+   c. The reader on stand-in trees of the same kind. Where H_rirc's own outputs stand in, it reads them as round 1
+      read them (P6 PASSED; P8 NOT PASSED, -43.45, ORCA's list -29.67). The four outcomes of N3.2 (one minimum; two,
+      the lower taken; two within 0.01 kcal/mol; none) each give the words of section 5. An altered input, an output
+      that does not echo its input, and an in-job record that disagrees with the reader's count each stop it with
+      nothing written. None of the stand-in numbers is a result, and none is reported.
+   d. The blocks, from the state of 4 December, under bash and under zsh: each out of order (where it must stop) and
+      in order, the scheduler refusing once, and each block run a second time where that can happen.
+   e. NOT TESTED: TightOpt through QMMM with fixed atoms on hpc1 (round 1 used the default thresholds); if ORCA
+      refuses it, the job stops at its check and nothing else is lost. No real output of the re-optimisations
+      exists yet.
+
+8. DIRECTION AND COST
+
+   DIRECTION: B(N3), if formed, is TOWARD A HIGHER held barrier than H_rirc would give (section 4), with the text's
+   direction for the held arm beside it. COST, AN ESTIMATE AND NOT A MEASUREMENT: in round 1 H_rirc took 6959 s (28
+   cycles), its four single points 3324 s, and H_rircfreq 17870 s; so about eight to ten hours for each job if
+   TightOpt needs a few more cycles, the two jobs side by side, with the queue's wait on top. Claude's estimates have
+   run low.
