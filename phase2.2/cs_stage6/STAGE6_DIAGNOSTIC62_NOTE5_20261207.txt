@@ -1,0 +1,96 @@
+STAGE 6 - DIAGNOSTIC 62 - NOTE 5 (7 December 2026)
+Round 2: the three designs' reactants in each arm. What its inputs are, where they come from, and what was measured
+at their starts.
+================================================================================================================
+
+Claude wrote this note. It is a dated note to STAGE6_DIAGNOSTIC62_20261130.txt ("the text") and to its AMENDMENT 1
+(STAGE6_DIAGNOSTIC62_AMENDMENT1_20261207.txt). It changes no rule and no reading. It is committed with the inputs
+of the folder d62r, after AMENDMENT 1 and before any job of d62r is submitted, so that the commit that carries the
+inputs says what they are. Jessica had not read it when the bundle was built; section 3 holds a fact she should see
+before the free arm runs. R62.13 is unchanged: nothing here is quoted as a result on a design.
+
+1. WHAT ROUND 2 IS (the text, section 3, 2r, and section 0, item 18; AMENDMENT 1, A1.2 and A1.5)
+
+Six optimisations, one job each (8 cores, 48 GB, 168 hours, no queue named, as round 1):
+      F_n03_R0  F_n06_R0  F_n10_R0     free arm: S_n03_k1, S_n06_k1 and S_n10_k1 round the free control's reactant
+      H_n03_R0  H_n06_R0  H_n10_R0     held arm: the same three round the held control's reactant
+Each starts from the control's reactant of round 1 (d62/F_R0, d62/H_R0): the 24 atoms of its last geometry, line for
+line as ORCA wrote them, and after them the design's spheres where D56 has them. A1.5 has it so: "ROUND 2 starts as
+the text has it, from the control's reactants of round 1". Each minimises with ORCA's TightOpt thresholds (A1.2).
+After each optimisation that passes its in-job check, in the same job: the single points of the text's section 2.
+
+2. THE FORMS, EACH TAKEN FROM A COMMITTED INPUT (cs6_d62r_prepare.py forms them and computes nothing)
+
+a. HELD ARM. d62/H_R0/job.inp with "QMMM Opt" made "QMMM TightOpt". It is byte for byte the input of the control's
+   Ht_R0 in d62t: a design and the control differ in the spheres and their charges, and in nothing else.
+b. FREE ARM. The committed relax/S6-10/R_opt/job.inp, the form in which a free reactant with spheres has run here
+   (through QMMM, every atom active, moved in Cartesians, whole-body motion not projected out; AMENDMENT 4's reactant
+   side), with its level made the working level, "Opt" made "TightOpt" and its geometry file named start.xyz. The
+   program checks that this is the held form but for the atoms that move and the line that names the anchors.
+c. THE SPHERES AND THEIR FORCE-FIELD FILE are those of 1a (d62/A_<design>_R/combined.xyz and site.ORCAFF.prms), which
+   ran in round 1 and whose route R62.1 read. The program checks them against D56's pc.pc for the design.
+d. THE SINGLE POINTS are D56's committed inputs, byte for byte, six for each relaxed reactant: the dianion and the
+   monoanion with the charges (D56's di and mo forms, with its pc.pc) and the dianion without them (its ctl form),
+   at def2-SVPD and at def2-TZVPD. The shell's energy is added by the reader, as the text's section 2 says.
+A design is named to the program by its tag and D56's name alone, so that a design of the second search can be put
+through unchanged once its 1a files are committed (the text, section 11).
+
+3. THE STARTS, MEASURED from committed geometries (distances only; no energy was formed)
+
+The nearest sphere to an atom of the substrate, in A, for S_n03_k1, S_n06_k1 and S_n10_k1:
+      at the frame-42436 R (where the search placed them)     3.211   3.211   3.211
+      held arm, at the start (d62/H_R0's last geometry)        3.089   3.048   3.036
+      free arm, at the start (d62/F_R0's last geometry)        2.847   2.312   2.170
+The held control's reactant lies close to the frame's R (the atom that moved most moved 0.593 A), so its starts are
+as near to the spheres as the frame's, less 0.12 to 0.18 A. The free control's reactant opened in round 1 (the atom
+that moved most moved 2.705 A; the centroid 0.195 A), and the spheres were placed for the frame's shape. In all
+three free starts the nearest sphere is one of -0.25 e beside O23, 0.36 to 1.04 A closer than at the frame.
+- THE START IS NOT CHANGED: it is the text's (item 18: "a design's reactant from the free control's relaxed reactant
+  as it lies"), accepted by Jessica on 29 November.
+- DIRECTION: TOWARD A FREE REACTANT THAT MOVES FURTHER. What a free reactant does from this start is the answer to
+  the charges' push and to the misfit between spheres placed for the folded shape and a reactant that has opened,
+  both at once; this run cannot tell the two apart. It is named here so that a free reactant's displacement is not
+  read as the push alone. It bears on the free arm only. The held arm gives the barriers (the text, section 2).
+- NOT DECIDED HERE, for Jessica: whether the free arm is also begun from the frame's R (draft 5's start), where the
+  spheres stand as the search placed them. It would be a dated addition, committed before it runs, with three more
+  jobs; item 18 names what that start mixes (the control's own opening and the charges' push in one job).
+
+4. THE IN-JOB PROGRAM (cs6_d62_stage4.py)
+
+It is cs6_d62_stage3.py with five changes and no other. A step may belong to a design (a seventh column in
+STEPS.tsv, and D56's charge file in charges/). No sphere may move, in either arm, as no anchor may in the held arm
+(1e-6 A on the printed geometry). The single points of a design are the six of 2d. What a step should be is read
+from the last part of its name. And one thing is recorded and is not a condition: in the free arm ORCA may by its
+own distance rule take a sphere into its optimiser as a fixed atom, as the committed relax/n10_A did ("Fixed atoms
+used in optimizer ... 33"). The run moves in Cartesians, where a fixed atom has no freedom, so section 4 (b) holds
+by its first way. In the held arm the conditions are the control's: ORCA's fixed atoms are 4, 15 and 23 alone and
+its region is the 24 atoms.
+As before, a step fails its check unless ORCA printed TightOpt's thresholds and its word of convergence, and a
+reactant that is not reactant-like by P5's distances fails; a step that fails gets no single points. The
+program's words decide only whether a job goes on. No reading is taken from them.
+
+5. HOW ROUND 2 IS READ
+
+By the text's section 4 and R62.3, with A1.5 for the control's structures that a design is set beside (Ft_R0 and
+Ht_R0), and R62.9 for the load on the anchors. Nothing is added or changed here. Round 2 is read after d62t has
+been read (A1.5). The reader and the harvest script of round 2 are not in this commit: by the text's order of
+commits "the readers may be committed while the jobs run, and must be committed before anything is harvested"
+(section 0, item 25), and the harvest script does not collect unless the committed reader is there.
+
+6. COST (the text's section 9 stands; MEASURED times since are beside it)
+
+The text's bounds: "a free reactant 8 to 51 hours; a held reactant 3 to 21 hours", from earlier runs of 95 and 384
+cycles free and 40 to 161 held. MEASURED in round 1 at this level: the free control 92 cycles in 4 h 50 min, the
+held control 33 cycles in 1 h 48 min, about 190 to 200 s a cycle. TightOpt adds cycles; how many for a design is not
+measured. The six single points took 65 to 82 min for a design at the frame's R (D56's committed runs). Claude forms
+no new total.
+
+7. TESTED, AND NOT TESTED
+
+Tested in Claude's sandbox on stand-ins (committed outputs put in the new folders' place, their printed thresholds
+rewritten; no number of a design's relaxation exists or was formed): the prepare program, the in-job program on
+both arms' steps and their single points, and every block.
+NOT TESTED before the jobs run: an optimisation through QMMM with charged spheres at the working level. What has run:
+single points in this form with these spheres (1a); the held optimisation with a sphere of no charge (the control);
+both arms' optimisations with charged spheres at B3LYP-D3BJ/def2-SVP (relax/, the earlier generation). A job that
+fails in a new way stops at its own step and touches no other.
