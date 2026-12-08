@@ -1,0 +1,141 @@
+STAGE 6 - DIAGNOSTIC 62 - NOTE 7 (8 December 2026)
+The held control's R0 at TightOpt has one small imaginary value. AMENDMENT 1's remedy (A1.6, A1.4) is formed for it.
+================================================================================================================
+
+Claude wrote this note. It is a dated note to STAGE6_DIAGNOSTIC62_20261130.txt ("the text") under its AMENDMENT 1.
+It adds no rule. A1.6 and A1.4 fixed, before the control at TightOpt ran, what follows when Ht_R0 is not a minimum
+by A1.1, "by inputs committed before they run". This note records the inputs so formed and what they were formed
+from, and one finding on the thresholds (section 6). It is committed with the inputs of the folder d62z before
+either of its jobs is submitted. Jessica was told on 8 December (08:27 and 08:50) that the amendment's remedy
+follows and that Claude would build it. She had not read this text when the bundle was built. The jobs run only
+when she runs the blocks. By R62.13 nothing here is quoted as a result, and no design is kept or dropped on it.
+
+1. WHAT THE CONTROL AT TIGHTOPT READ (committed, results 654138fb; quoted from
+   STAGE6_DIAGNOSTIC62_AMENDMENT1_CONTROL_RESULT_20261208.txt)
+
+   "T1: Ht_ts PASSED, Ht_pirc PASSED, Ht_R0 PASSED, Ft_R0 PASSED. T2: Ht_tsfreq 1 imaginary value(s) (-473.01
+   cm-1), so THE TS HOLDS; Ht_R0freq 1 imaginary value(s), so Ht_R0 is NOT A MINIMUM."
+   Of Ht_R0freq: "Imaginary values, every one counted (A1.1): -25.36. ORCA's own printed list for this held run,
+   shown and not counted: -15.51." and "The lowest real value: 30.90 cm-1."
+   T4: "R0 is Ht_R0: T1 PASSED, T2 NOT A MINIMUM. dR0 = E(Ht_R0) - E(Hm_rirc): -1.0924 kcal/mol at def2-SVPD,
+   -1.0512 at def2-TZVPD. E(Ht_ts) - E(Ht_R0): 24.9291 and 24.4916 kcal/mol."
+   These readings stand as committed. Nothing here is read in their place.
+
+2. WHAT THE AMENDMENT SAYS FOLLOWS (quoted), AND WHAT IT TOUCHES
+
+   A1.6: "Not a minimum: A1.4's remedy, once (a, b, c with Ht_R0 in place of the end), by inputs committed before
+   they run; P7 is then formed from the minimum found, and the first number is printed beside it. Neither
+   re-optimisation a minimum: NOT RESOLVED, and P7's number is printed as from a structure that is not one."
+   A1.4, a: "Two re-optimisations from the end's last geometry, its moving atoms moved along the imaginary mode of
+   largest magnitude in the counted list, scaled so that the atom that moves most moves 0.10 A".
+   IT TOUCHES P7 ALONE, which the text has "beside B, never in its place".
+   - Not the held control's barrier: T3's B(control, held), 23.8367 and 23.4404 kcal/mol, is formed from Ht_ts and
+     Hm_rirc and does not use Ht_R0.
+   - Not round 2: A1.5 sets a held reactant beside Ht_R0 "where it passed T1", and it passed T1.
+   - Not the control round 3 is formed on (A1.5): Ht_ts holds by T1 and T2.
+
+3. THE MODE (DERIVED from committed files by cs6_d62z_prepare.py and by a separate numpy calculation; it decides
+   nothing)
+
+   a. On the 63 by 63 block of the moving atoms in d62t/Ht_R0freq/job.hess, weighted with that file's masses and
+      nothing projected out (as the reader counts), the lowest value is -25.36 cm-1 and the next +30.90 cm-1. In
+      the mode's Cartesian displacement the atoms that move most are H1, H2 and C0 (relative 1.00, 0.87, 0.74),
+      then C3 (0.29), O6 (0.26), O7, H20 (0.25) and O22 (0.24). With the atom that moves most moved 0.10 A, C0-C12
+      goes from 3.500 A to 3.464 A one way and 3.537 A the other.
+   b. It is the motion NOTE 3 found at the reactant's end of the path, H_rirc: there too H1, H2 and C0 moved most
+      (1.00, 0.86, 0.74), the terminal CH2 of the enol ether, at -43.45 cm-1 (NOTE 3, section 2, a).
+   c. Tightening the thresholds alone did not leave it. Ht_R0 lies 0.0026 A at most from H_R0 (T5) and its dianion
+      energy differs by "-0.0000 kcal/mol at def2-SVPD, +0.0015 at def2-TZVPD". At H_rirc a displacement along the
+      mode with TightOpt did: NOTE 3's result reads "Hm_rirc A MINIMUM".
+   d. NOT KNOWN: whether either re-optimisation ends at a minimum, and where it ends. Ht_R0 lies 1.09 kcal/mol
+      below Hm_rirc (T4's dR0), so the two reactants are not one structure now.
+
+4. WHAT IS FORMED (the folder d62z; cs6_d62z_prepare.py, from committed files of d62t)
+
+   a. Two re-optimisations, Htp_R0 and Htm_R0. Each starts from d62t/Ht_R0/job.xyz with the 21 moving atoms moved
+      along the mode of 3a, scaled so that the atom that moves most (H1) moves 0.10 A: "p" in the direction in
+      which C0-C12 shortens, "m" the other (A1.4, a). The anchors (4, 15, 23) and the sphere (atom 24) are copied
+      line for line from Ht_R0/job.xyz. The sign is fixed by the geometry, not by an eigenvector routine.
+   b. The input of each is Ht_R0's committed one, byte for byte: the same level, hold and QMMM form, ORCA's
+      TightOpt thresholds (A1.2).
+   c. Each that passes its in-job check gets the four single points (d62t's templates, unchanged) and a frequency
+      job, Htp_R0freq and Htm_R0freq, whose input is Ht_R0freq's committed one, unchanged (21 moving atoms, 126
+      displacements).
+   d. Two jobs, ZP and ZM (in the queue cm62z_p and cm62z_m), each running its optimisation, its four single
+      points and its frequency job; neither waits on the other. 8 cores, 48 GB, 168 hours, no queue named. The
+      in-job program is d62t's cs6_d62_stage3.py, unchanged.
+   e. A new folder, d62z, beside the others on hpc1 and in the results repository. Nothing else is touched.
+   The prepare program is NOTE 3's (cs6_d62c_prepare.py) with the structure exchanged; the routines that read the
+   Hessian file, find the mode and write an atom line are that program's, text for text. It checks every file it
+   reads: d62t's two lists against sha256 values pinned in it, the inputs against d62t/INPUT_CHECKSUMS.sha256,
+   Ht_R0/job.xyz and Ht_R0freq/job.hess against d62t/OUTPUTS.sha256 and against the in-job records.
+
+5. HOW IT IS READ (A1.4, b and c, and A1.6; the reader adds no rule and is committed before anything of d62z is
+   collected, the text, section 0, item 25)
+
+   - Each re-optimisation by T1 as Ht_R0 was read (section 4's (a) to (e) for a held reactant; the printed
+     thresholds TightOpt's), and its frequencies by A1.1 on the 63 by 63 block.
+   - The choice, A1.4, c: "One of the two is a minimum: that one. Both: the one with the lower dianion single
+     point at def2-SVPD; where they differ by less than 0.01 kcal/mol, p; both are printed. Neither: NOT RESOLVED".
+   - P7 from the minimum found: E(Ht_ts) - E(that minimum) and dR0 = E(that minimum) - E(Hm_rirc), at def2-SVPD
+     and def2-TZVPD from the dianion single points on the last geometries, with the first numbers beside them
+     (24.9291 and 24.4916; -1.0924 and -1.0512). Not resolved: those first numbers stay, named as from a structure
+     that is not a minimum.
+   - Printed beside, deciding nothing: each re-optimisation's dianion less Ht_R0's at both levels; how far it
+     moved from Ht_R0 and how far it lies from Hm_rirc (the largest move of an atom, the internal RMSD, C0-C12,
+     O7-C8, the dihedral O7-C8-C17-O19); the load on the anchors (as R62.9).
+   - T3's barrier is not formed anew and is not changed.
+   The result is named STAGE6_DIAGNOSTIC62_NOTE7_RESULT_<date>.txt.
+   DIRECTION (A1.4): "the reactant can only go down from its start": toward a larger E(Ht_ts) - E(R0), the number
+   beside the barrier. On B: none.
+
+6. A FINDING ON THE THRESHOLDS, RECORDED (it changes no reading)
+
+   A1.2 has "ORCA'S TIGHTOPT" for every optimisation, and T1 (a) reads a structure as converged where ORCA printed
+   its convergence message with TightOpt's thresholds. MEASURED from the committed outputs of d62t:
+   - ORCA printed the message for all four. Its last table reads YES on all five items for Ft_R0 alone.
+   - For Ht_ts, Ht_pirc and Ht_R0 the item "MAX step" reads NO: 0.00234, 0.00150 and 0.00126 bohr against the
+     tolerance 0.00100. Their "MAX gradient" is 1.84e-05, 2.46e-05 and 2.39e-05 against 1.0e-04 Eh/bohr.
+   - Before the message ORCA prints, in each of the three: "The gradient convergence is overachieved with
+     reasonable convergence on the displacements" and "Convergence will therefore be signaled now". Each output's
+     header has "Strict Convergence                .... False".
+   - Hm_rirc, the reactant's end of T3, has YES on all five (MAX step 0.00068 bohr).
+   So "at TightOpt" means, in this record, converged by ORCA's own rule with TightOpt's thresholds, not all five
+   thresholds met. It is to be said so wherever the setting is described.
+   Two pages of ORCA's manual were looked at on 8 December through a fetch tool and not read in full (6.0, section
+   7.26; 6.1, section 4.1). As returned, neither describes this rule; the 6.0 page's input comment has a
+   calculation "only converged if all criteria are fullfilled". The program's own output is the evidence here.
+   DIRECTION: not known. SIZE, MEASURED on these four: tightening from the default moved their dianion energies
+   by 0.0000 to 0.0028 kcal/mol (T5).
+   NOT DECIDED HERE: whether any optimisation is run again with strict convergence required. It would change A1.2
+   for every structure of the pilot and is Jessica's. The two re-optimisations of this note use A1.2 as it stands.
+
+7. WHAT IS NOT DONE, AND WHAT STAYS OPEN
+
+   No committed input, output, program, pre-registration or result is edited. Ht_R0 and Ht_R0freq are not run
+   again; neither is the TS, the product's end, or anything of the free arm, round 2 or d62o.
+   OPEN, Jessica's (A1.3, d): whether the IRC is run again from Ht_ts. The result has the numbers it is decided
+   on: Ht_ts against H_ts, "the atom that moved most 0.0248 A (H20), internal RMSD 0.0047 A", O7-C8 and C0-C12
+   unchanged at 1.986 and 2.399 A, the imaginary value -473.01 against -473.63 cm-1, the dianion "-0.0007
+   kcal/mol at def2-SVPD, -0.0021 at def2-TZVPD". Claude's expectation before the run was "a move of about 0.01
+   A"; the atom that moved most moved more than that.
+
+8. HOW IT WAS TESTED, AND WHAT WAS NOT
+
+   a. The prepare program: its two starts agree with an independent numpy calculation of the same mode to 1e-14
+      A; p and m are equal and opposite; the anchors' and the sphere's lines are Ht_R0's; the two inputs and the
+      in-job program are d62t's, byte for byte.
+   b. The job scripts with the committed in-job program on a stand-in hpc1, with a stand-in for ORCA that writes
+      COMMITTED OUTPUTS OF d62t in place of new ones. None of the stand-in numbers is a result, and none is
+      reported.
+   c. The blocks, from the state of the two repositories on 8 December (results 654138fb, code 4847b3f), under
+      bash and under zsh: each out of order (where it must stop) and in order, the scheduler refusing, and each
+      block run a second time where that can happen.
+   d. NOT TESTED: real outputs of the two re-optimisations; none exists yet. The forms themselves ran in d62t.
+
+9. COST (an ESTIMATE; the MEASURED times it rests on are beside it)
+
+   MEASURED: Ht_R0 took 4 h 11 min (12 cycles), its four single points 2 h 14 min together, and Ht_R0freq 8 h 15
+   min, while nine other jobs of this project ran on hpc1. NOTE 3's two re-optimisations took 49 and 67 min (13
+   and 19 cycles) and their frequency jobs 4 h 19 min and 4 h 18 min. Claude's estimate for each of the two jobs:
+   7 to 15 hours, side by side, with the queue's wait on top. Claude's estimates have run low.
