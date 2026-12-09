@@ -1,0 +1,122 @@
+STAGE 6 - DIAGNOSTIC 62 - NOTE 9 (9 December 2026)
+Round 3, parts 2a and 2b: each design's charges on the held control's own TS and R_IRC, and each design's held
+chain. What the inputs are, where they come from, what was measured at their starts, and what is not in them.
+================================================================================================================
+
+Claude wrote this note. It is a dated note to STAGE6_DIAGNOSTIC62_20261130.txt ("the text"), to its AMENDMENT 1
+(STAGE6_DIAGNOSTIC62_AMENDMENT1_20261207.txt) and to its AMENDMENT 2 (STAGE6_DIAGNOSTIC62_AMENDMENT2_20261209.txt).
+It changes no rule and no reading. It is committed with the inputs of the folders d62g and d62k, after AMENDMENT 2
+and before any job of theirs is submitted, so that the commit that carries the inputs says what they are. Jessica
+had not read it when the bundle was built; section 4 holds three choices of Claude's that are hers to change.
+R62.13 is unchanged: nothing here is quoted as a result on a design, and no design is kept or dropped.
+
+1. WHAT IS FORMED (the text, section 3, ROUND 3; AMENDMENT 1, A1.2 and A1.5; AMENDMENT 2, A2.2)
+
+THE CONTROL'S STRUCTURES, by A1.5: "The held control's TS is d62t/Ht_ts; its R_IRC is d62h/Hm_rirc". The committed
+result of the control at TightOpt reads "T1 and T2 on Ht_ts: THE TS HOLDS", which is A1.5's condition for round 3.
+THE DESIGNS: S_n03_k1, S_n06_k1 and S_n10_k1 (3, 6 and 10 spheres). Round 2's committed result reads "H_n03_R0
+PASSED", "H_n06_R0 PASSED" and "H_n10_R0 PASSED", so 2b is formed for all three ("for each design whose held
+reactant PASSED section 4").
+
+2a, THE FOLDER d62g. "each design's charges on the held control's TS and on its R_IRC, nothing moving."
+      G_n03_ts  G_n06_ts  G_n10_ts          the gradient at the 24 atoms of Ht_ts with the design's spheres
+      G_n03_rirc  G_n06_rirc  G_n10_rirc    the gradient at the 24 atoms of Hm_rirc with the design's spheres
+      in each of the six, sp_sv_di, sp_sv_mo, sp_tz_di and sp_tz_mo: the single points with the charges
+   6 gradients and 24 single points, as the text counts them. Three jobs, one for each design (GN03, GN06, GN10):
+   its two gradients, then its eight single points. A run that fails does not stop the others.
+2b, THE FOLDER d62k. "the chain of 1e with that design's spheres, its TS search begun from the held control's TS".
+   For each design six steps: H_<design>_ts, _tsfreq, _irc, _rirc, _rircfreq and _pirc, with the six single points
+   of the text's section 2 after the TS search and after each end. Five jobs for each design, as round 1 sent a
+   chain: KT (the TS search), KF (its frequencies, then the IRC), KR (the reactant end), KQ (the frequencies at
+   R_IRC) and KP (the product end). KF waits on KT, KR and KP on KF, KQ on KR. Fifteen jobs.
+2c IS NOT FORMED HERE. By A2.2 the free paths stay as the text has them and are sent after 2a and 2b, in a commit
+of their own, with the free control's chain brought to TightOpt (A1.3 e).
+
+2. THE FORMS, EACH TAKEN FROM A COMMITTED INPUT (cs6_d62_prepare3.py forms them and computes nothing)
+
+a. THE GRADIENT OF 2a. The committed d62/A_<design>_TS/job.inp, the form of 1a (through QMMM with the spheres, the
+   working level, STABPerform), with "EnGrad" added to its first line, as the text has it: "the form of 1a with
+   EnGrad". The geometry is the 24 atoms of the control's last geometry, line for line as ORCA wrote them, then the
+   design's spheres where D56 has them. The control's own sphere of no charge is left out.
+b. THE SINGLE POINTS OF 2a. D56's committed inputs for the dianion and the monoanion with the charges, at def2-SVPD
+   and at def2-TZVPD, byte for byte (they are d62r's sp_templates/q_*.inp), on the same 24 atoms, with D56's
+   charge file. The dianion without the charges at these two geometries is the control's own committed single
+   point (d62t/Ht_ts and d62h/Hm_rirc), so it is not run again.
+c. THE CHAIN OF 2b. Every input is a committed one, unchanged:
+      the TS search          d62t/Ht_ts/job.inp        OptTS, "Convergence tight", its Hessian computed anew
+      both frequency jobs    d62/H_tsfreq/job.inp      (d62/H_rircfreq/job.inp is the same text)
+      the IRC                d62/H_irc/job.inp         P5's settings; it reads the Hessian of the frequencies
+      both ends              d62t/Ht_pirc/job.inp      TightOpt in Cartesians; d62h/Hm_rirc/job.inp is the same text
+   So a design's chain and the control's differ in the spheres and their charges, and in nothing else; every
+   optimisation uses TightOpt's thresholds (A1.2). The TS search starts from the 24 atoms of d62t/Ht_ts's last
+   geometry, then the design's spheres. The anchors therefore stand at their frame-42436 TS places from the TS
+   to both ends, as the text has a chain.
+d. THE SPHERES AND THEIR FORCE-FIELD FILE are those of 1a (d62/A_<design>_R), which round 2 also used; the program
+   checks them against D56's pc.pc and against round 2's committed copies.
+e. THE IN-JOB PROGRAM of d62k is cs6_d62_stage4.py as round 2 committed and ran it, byte for byte (sha256
+   e806d24e...). Its own description has it "for the steps of a DESIGN", of rounds 2 and 3. It is not changed.
+   d62g has no in-job program: its runs are single calculations, sent as round 1 sent 1a (d62/job_SP1.pbs).
+A design is named to the program by its tag and D56's name alone (the text, section 11).
+
+3. THE STARTS, MEASURED from committed geometries (distances only; no energy was formed)
+
+The nearest sphere to an atom of the substrate, in A, for S_n03_k1, S_n06_k1 and S_n10_k1:
+      at the frame-42436 R (NOTE 5, section 3)                 3.211   3.211   3.211
+      at the held control's TS (d62t/Ht_ts)                    3.058   3.262   3.147    a sphere of +0.25 e, at O7
+      at the held control's R_IRC (d62h/Hm_rirc)               3.057   2.961   2.935    a sphere of -0.25 e, at O22
+Nothing is changed by this. It is named so that a later reading of how far a design's structure moved has the
+start beside it.
+
+4. THREE CHOICES OF CLAUDE'S, FOR JESSICA TO CHANGE
+
+a. THE REMEDY OF A1.4 IS NOT IN THE CHAIN. If a design's R_IRC is not a minimum by A1.1, its frequency step fails
+   its in-job check and job KQ ends there; nothing waits on KQ, so the product end is not held up. The remedy
+   (A1.4: two re-optimisations along the imaginary mode, their single points and frequencies) is then formed from
+   the committed outputs after the chains are collected, by a prepare program committed before it runs, as NOTE 7
+   did for the control. A2.1 is read after that remedy. WHY: the in-job program stays the one that has run; a
+   remedy inside the job would be new in-job code, untested on hpc1, in the longest runs of the pilot. COST: for a
+   design that needs the remedy, one more round of jobs (measured for the control: NOTE 3's two re-optimisations
+   took 1 h 06 min and 0 h 48 min, and a frequency job 4 to 5 hours) and one more collection.
+b. 2a AND 2b ARE SUBMITTED TOGETHER. The text asks an order of reading, not of running: 2a's runs "are harvested
+   and read first, and R62.7's prediction is committed before any chain of 2b is harvested". That order is kept:
+   2a is collected first with its own reader, and the collection of d62k does not start unless 2a's result is
+   committed. Running both at once loses nothing and starts the long chains now.
+c. THE WALL TIME OF 2a's JOBS is 24 hours (round 1's job of the same kind had 6 hours for six runs; these have ten
+   runs each, two at the larger basis for each structure). A run of 2a is stopped at 3000 s (def2-SVPD and the
+   gradients) or 7200 s (def2-TZVPD); 1a's had 3000 s. The chains' jobs have 168 hours, as the text's section 9.
+
+5. HOW ROUND 3 IS READ
+
+By the text: 2a by R62.7, the chains by section 4 and R62.4 to R62.9, with AMENDMENT 1's count (A1.1), control
+(A1.5) and remedy (A1.4), and AMENDMENT 2's rule for a reactant's end (A2.1), its last-table items (A2.4) and its
+shell lines (A2.5). Nothing is added or changed here. No reader and no harvest script is in this commit: by the
+text's order of commits "The reader and the harvest script of a part are committed and pushed before that part
+is harvested; they may be committed while its jobs run." No output reaches Claude except through a harvest.
+
+6. COST (the text's section 9 stands; MEASURED times of the control's committed steps are beside it)
+
+The text: "Round 3: about 190 to 520 job-hours if three held chains run, 3 to 7 days by the clock; 2a adds under
+15." MEASURED for the held control at this level, 8 cores: the TS search 3 h 59 min from the frame's TS (25 cycles)
+and 3 h 03 min from a converged start at TightOpt (18 cycles); its frequencies 6 h 37 min and 4 h 31 min; the IRC
+15 h 44 min; the reactant end 1 h 55 min (28 cycles, default thresholds) and the product end 3 h 17 min (49
+cycles); the frequencies at R_IRC 4 h 57 min and 4 h 18 min; a design's six single points 65 to 82 min (D56).
+How many cycles a design's TS search and ends take is not measured. Claude forms no new total; Claude's
+estimates have run low before.
+
+7. TESTED, AND NOT TESTED
+
+Tested in Claude's sandbox on stand-ins (committed outputs of the control put in the new folders' place; no number
+of a design's path exists or was formed): the prepare program on the committed files; every job script of d62g
+and d62k from its first line to its last, with the in-job program making its checks on each step of each
+design's chain; and every block.
+NOT TESTED before the jobs run:
+- A TS search, a frequency calculation and an IRC through QMMM with charged spheres at the working level. What has
+  run: all three with the control's sphere of no charge (round 1, d62t); optimisations with charged spheres in
+  both arms (round 2).
+- What ORCA writes for a frequency calculation and an IRC when a step carries more than one sphere. The in-job
+  check asks for a Hessian file of the 24 atoms and for two end files that hold the step's atoms, as the control
+  gave. If ORCA writes them otherwise the step fails its check and its chain stops there, with its outputs kept.
+- "EnGrad" in the form of 1a, which names the moving atoms and the anchors to ORCA. A gradient through QMMM with
+  spheres has run at this level without those lines (d40) and in FORMS TEST 2 (Q_engrad). 2a's runs have no
+  in-job check; what the gradient file holds is read by 2a's reader.
+A job that fails in a new way stops at its own step and touches no other design's chain.

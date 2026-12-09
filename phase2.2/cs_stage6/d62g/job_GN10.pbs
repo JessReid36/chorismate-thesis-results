@@ -1,0 +1,38 @@
+#!/bin/bash
+#PBS -N cm62g_n10
+#PBS -l select=1:ncpus=8:mem=48gb
+#PBS -l walltime=24:00:00
+#PBS -m ae
+#PBS -M 18660916@sun.ac.za
+#PBS -j oe
+#PBS -o /home/18660916/system_development/phase2.2/cs_stage6/d62g/job_GN10.pbs.out
+# Stage 6 DIAGNOSTIC 62, round 3 (STAGE6_DIAGNOSTIC62_20261130.txt, section 3, 2a; STAGE6_DIAGNOSTIC62_NOTE9_20261209.txt). Job GN10. It makes 2 gradients and 8 single points in the order below (name, cap in s); one that fails does not stop the others.
+# No -q: the allocation is automatic. No step and no run is made twice: a folder that holds an output is left as it is.
+export PATH="/apps/openmpi/4.1.1/bin:$PATH"
+export LD_LIBRARY_PATH="/home/apps2/ORCA/6.0.1/lib:/apps/openmpi/4.1.1/lib:/apps/mambaforge/envs/medaka/lib:${LD_LIBRARY_PATH:-}"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ORCA=/home/apps2/ORCA/6.0.1
+W=/home/18660916/system_development/phase2.2/cs_stage6/d62g
+cd "$W" || exit 1
+if ! mkdir .running_GN10 2>/dev/null; then echo "FAIL: another job holds .running_GN10 in $W"; exit 1; fi
+trap 'rmdir "$W/.running_GN10" 2>/dev/null' EXIT
+echo "job=GN10 host=$(hostname) start=$(date)"
+echo "free memory at start:"; free -g | head -2
+run() {
+  d="$W/$1"
+  if [ -e "$d/job.out" ]; then echo "$1 has an output already: not run again"
+  else ( cd "$d" && timeout -k 10 "$2" "$ORCA/orca" job.inp > job.out 2>&1 </dev/null ); echo "$1 orca_exit=$? normal=$(grep -c 'ORCA TERMINATED NORMALLY' "$d/job.out") $(date)"; fi
+}
+run G_n10_ts 3000
+run G_n10_rirc 3000
+run G_n10_ts/sp_sv_di 3000
+run G_n10_ts/sp_sv_mo 3000
+run G_n10_ts/sp_tz_di 7200
+run G_n10_ts/sp_tz_mo 7200
+run G_n10_rirc/sp_sv_di 3000
+run G_n10_rirc/sp_sv_mo 3000
+run G_n10_rirc/sp_tz_di 7200
+run G_n10_rirc/sp_tz_mo 7200
+echo "end=$(date)"
+n=0; for r in G_n10_ts G_n10_rirc G_n10_ts/sp_sv_di G_n10_ts/sp_sv_mo G_n10_ts/sp_tz_di G_n10_ts/sp_tz_mo G_n10_rirc/sp_sv_di G_n10_rirc/sp_sv_mo G_n10_rirc/sp_tz_di G_n10_rirc/sp_tz_mo; do grep -q 'ORCA TERMINATED NORMALLY' "$W/$r/job.out" 2>/dev/null && n=$((n+1)); done
+echo "finished: $n of 10"
