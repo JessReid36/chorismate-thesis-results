@@ -1,0 +1,35 @@
+#!/bin/bash
+#PBS -N cm62n_b03
+#PBS -l select=1:ncpus=8:mem=48gb
+#PBS -l walltime=168:00:00
+#PBS -m ae
+#PBS -M 18660916@sun.ac.za
+#PBS -j oe
+#PBS -o /home/18660916/system_development/phase2.2/cs_stage6/d62n/job_NB03.pbs.out
+# Stage 6 DIAGNOSTIC 62, round 3, 2c, the band of S_n03_k1 (STAGE6_DIAGNOSTIC62_20261130.txt, sections 2 and 3, 2c; STAGE6_DIAGNOSTIC62_NOTE13_20261222.txt). Job NB03. Its one step: N_n03_band, ORCA's climbing-image band between the design's two free ends, the spheres fixed.
+# No -q: the allocation is automatic. No run is made twice: a folder that holds an output is left as it is.
+export PATH="/apps/openmpi/4.1.1/bin:$PATH"
+export LD_LIBRARY_PATH="/home/apps2/ORCA/6.0.1/lib:/apps/openmpi/4.1.1/lib:/apps/mambaforge/envs/medaka/lib:${LD_LIBRARY_PATH:-}"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ORCA=/home/apps2/ORCA/6.0.1
+W=/home/18660916/system_development/phase2.2/cs_stage6/d62n
+D=N_n03_band
+cd "$W" || exit 1
+if ! mkdir .running_NB03 2>/dev/null; then echo "FAIL: another job holds .running_NB03 in $W"; exit 1; fi
+trap 'rmdir "$W/.running_NB03" 2>/dev/null' EXIT
+echo "job=NB03 host=$(hostname) start=$(date)"
+echo "free memory at start:"; free -g | head -2
+quit() { echo "end=$(date)"; echo "finished: $1"; exit "$2"; }
+ROW='^ +(LBFGS|VPO|FIRE|BFGS) +[0-9]+ '
+record() {   # ORCA's own words in job.out, counted; not readings; a round's energy is left to the reader
+  local o="$W/$D/job.out" n c st
+  n=$(grep -c 'ORCA TERMINATED NORMALLY' "$o"); c=$(grep -c 'THE NEB OPTIMIZATION HAS CONVERGED' "$o")
+  if [ "$c" -ge 1 ] && [ "$n" -ge 1 ]; then st=CONVERGED; elif [ "$n" -ge 1 ]; then st=ENDED_NOT_CONVERGED; else st=NOT_ENDED_NORMALLY; fi
+  { echo "status=$st"; echo "orca_normal=$n"; echo "converged_line=$c"; echo "rounds_printed=$(grep -c -E "$ROW" "$o")"; echo "last_round=$(grep -E "$ROW" "$o" | tail -n 1 | awk '{ $4 = "E_not_shown"; print }')"; } > "$W/$D/STAGE_RESULT.txt"
+  echo "D62_${D}_$st"
+}
+[ "$(grep -c "  $D/" INPUT_CHECKSUMS.sha256)" = 4 ] && grep "  $D/" INPUT_CHECKSUMS.sha256 | sha256sum -c --quiet - || { echo "D62_${D}_FAIL at its start: an input is not the committed one"; quit "FAILED at $D" 1; }
+if [ -e "$W/$D/job.out" ]; then echo "$D has an output already: not run again"
+else ( cd "$W/$D" && "$ORCA/orca" job.inp > job.out 2>&1 </dev/null ); echo "$D orca_exit=$? normal=$(grep -c 'ORCA TERMINATED NORMALLY' "$W/$D/job.out") $(date)"; fi
+record
+quit "the band of $D has ended ($(head -n 1 "$W/$D/STAGE_RESULT.txt"))" 0

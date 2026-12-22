@@ -1,0 +1,208 @@
+STAGE 6 - DIAGNOSTIC 62 - NOTE 13 (22 December 2026)
+Round 3, part 2c, the bands: one climbing-image band for each design whose two free ends passed.
+What the inputs are, where each setting comes from, the first-job check fixed before a band runs, and how a
+band's reactant is taken.
+================================================================================================================
+
+Claude wrote this note. It is a dated note to STAGE6_DIAGNOSTIC62_20261130.txt ("the text"), to its AMENDMENT 1
+(STAGE6_DIAGNOSTIC62_AMENDMENT1_20261207.txt) and to its AMENDMENT 2
+(STAGE6_DIAGNOSTIC62_AMENDMENT2_20261209.txt). It changes no rule and no reading. It is committed with the
+inputs of the folder d62n, before any band is submitted, so that the commit that carries the inputs says what
+they are. Jessica asked for it on 22 December 2026, after the first part of 2c was read and committed
+(STAGE6_DIAGNOSTIC62_ROUND3_2C_PART1_RESULT_20261222.txt). She had not read this note when the bundle was built;
+section 6 holds five points that are hers to change. R62.13 is unchanged: nothing here is quoted as a result on
+a design, and no design is kept or dropped.
+
+1. WHAT IS FORMED, AND ON WHOSE WORD
+
+THE TEXT, section 3, 2c: "then, if both pass, the band of section 2 between the two, and frequencies at its top."
+The first part of 2c read: "S_n03_k1: its reactant end PASSED, its product end PASSED: BOTH ENDS PASSED;
+S_n06_k1: its reactant end PASSED, its product end PASSED: BOTH ENDS PASSED; S_n10_k1: its reactant end PASSED,
+its product end PASSED: BOTH ENDS PASSED." AMENDMENT 2, A2.2: "2c is run for all three, as the text has it. The
+free arm is the less favourable to a design, and that is no reason to drop it."
+JESSICA, 22 December 2026, asked whether more than one band can run: "okay well then can we do more than one in
+parallel if it is worh it". Claude put to her: a band for each of the three designs, S_n06_k1's first. Her
+answer: "yes".
+A CORRECTION OF CLAUDE'S OWN. On 16 December Claude's plan to Jessica read "run one band". That was narrower than
+A2.2. With all three designs' ends passed the committed position is a band for each; the text asks only that the
+first goes alone until it is checked.
+SO: the folder d62n holds three bands, N_n03_band, N_n06_band and N_n10_band, in three jobs (NB03, NB06, NB10).
+NB06 is submitted first and alone. NB03 and NB10 are submitted only after the first-job check of section 4 has
+PASSED and its result is committed. The frequencies at a band's top, and the single points on it, are not here:
+they are formed from the committed top of a band that has converged, in a part of their own.
+
+2. THE FORM, EACH FILE FROM A COMMITTED FILE (cs6_d62n_prepare.py forms them; it computes nothing that is read)
+
+For each design, from the committed files of d62f (the first part of 2c):
+- start.xyz is d62f/F_<tag>_rirc/job.xyz, byte for byte: the free reactant end's last geometry as ORCA wrote it,
+  the 24 atoms and then the spheres.
+- end.xyz is d62f/F_<tag>_pirc/job.xyz, byte for byte: the free product end's.
+- site.ORCAFF.prms is the file both ends were relaxed with, byte for byte.
+- job.inp is the input the ends were relaxed with, changed in two places and nowhere else: in its first line
+  "TightOpt" becomes "NEB-CI", and its %geom block (the optimiser's) is taken out and a %neb block put where it
+  stood. The level, the basis, the SCF settings, the QMMM block with every one of the 24 atoms active, the charge
+  and the memory are the ends' own. So a band's energy is the energy its ends were relaxed on.
+The prepare program stops unless: d62f's two lists are the pinned ones and every file it takes is the one they
+name; the two ends hold the same atoms in the same order; every sphere stands at the same place in both ends and
+at D56's place within 1.0e-9 A.
+MEASURED by it on the committed geometries (distances only): the two ends of a design, as they lie among the
+spheres, have their centroids 1.212 A (S_n03_k1), 2.042 A (S_n06_k1) and 3.876 A (S_n10_k1) apart; RMS over the
+24 atoms 3.260, 3.205 and 5.339 A. The free control's two ends: 0.175 A and 1.683 A (formed by Claude from
+d62f/Ft_rirc and d62f/Ft_pirc). So in every design the product end lies in another place than the reactant end,
+beyond what the reaction itself changes, and a band between them carries a shift and a turn of the whole
+substrate. The text has the band "in absolute coordinates", and R62.12 lists "every other barrier on the band".
+The inputs: 18 files, list sha256 1b29b9d675bb3800c8f225deec1e82e92ab4f488c688f23bdc56c5c08247f61e.
+The program: cs6_d62n_prepare.py, sha256 2651b1694f59d2a34479f6e415b929cb4046940cff622c7688486940b6712a9c.
+
+3. THE SETTINGS OF THE BAND, AND THE SOURCE OF EACH
+
+THE TEXT, section 2: "the path between the two is found by a climbing-image nudged elastic band in absolute
+coordinates, the spheres fixed and whole-body motion NOT removed (ORCA's band removes it by default; its manual
+does not treat fixed surroundings); the top of the band is then tested by frequencies without projection."
+NOTE 12, section 6, said: "ORCA's manual was not read for the band's settings when this note was written." It
+has been read now, in two ways, and both are named so that a reader can weigh them:
+(i)  ORCA 6.0's manual, section 7.29, "Nudged Elastic Band Method", at www.faccts.de/docs/orca/6.0/manual, on
+     22 December 2026. Claude read it through a fetch tool's account of the page and not the page's own text.
+     Keyword names and defaults below marked (manual) are as that account gave them.
+(ii) ORCA 6.0.1's own printed settings in a band this record ran and committed in Phase 1:
+     05_qmmm/22_c5_nebci/frame_20000 (neb.inp, neb.out.xz). It ran through QMMM with a climbing image on hpc1. Only
+     the form of the input and ORCA's own printed lines are taken from it; its system, level and path are others.
+The %neb block, line by line:
+- NEB_END_XYZFile "end.xyz". The product end (manual).
+- NImages 8. ORCA's default (manual), and what Phase 1's bands ran. With "%pal nprocs 8" each geometry has one
+  process (manual, section 7.29.9: with no more processes than geometries, one process works on one geometry).
+- Interpolation IDPP. ORCA's default starting path (manual). A straight line between ends that are turned
+  against each other shortens bonds in between, so the default is kept and no path of Claude's making is put in.
+- Prepare_Frags false. As Phase 1's committed inputs have it. The manual's default is true, "Analyze endpoint
+  structures for fragments"; here the ends must stay where they were relaxed.
+- Quatern no, Fix_center false, Remove_extern_Force false. These are the text's "whole-body motion NOT removed".
+  The manual gives Quatern "no, startonly, always (default)", Fix_center True and Remove_extern_Force True as
+  defaults: by its account the first turns and shifts each geometry onto its neighbour, the second holds each
+  geometry's centroid at the origin, the third takes the net force off the band's force. Phase 1's output printed,
+  with the atoms outside its active region held fixed: "* Warning: quaternions can not be used with constraints *",
+  "Minimization of RMSD: Rotation .... never", "Minimization of RMSD: Translation type .... centroid", "Center
+  fixed to origin .... true" and "Remove external force .... true" (spaces closed up). So ORCA already leaves
+  the turning out when atoms are held, and the other two it does not: they are switched off here by name.
+Everything else is ORCA's default for NEB-CI and is not written into the input. As Phase 1's output printed them:
+a climbing image switched on below 2.00e-02 Eh/Bohr; L-BFGS; at most 500 rounds; converged when the geometries
+have Max(|Fp|) 5.00e-03 and RMS(Fp) 2.50e-03 Eh/Bohr and the climbing image Max(|F|) 5.00e-04 and RMS(F)
+2.50e-04 Eh/Bohr. The first band's own printed settings are set against these by the first-job check, and
+whatever ORCA prints is what is reported.
+NOT KNOWN until the first band runs: whether ORCA 6.0.1 takes these three keywords together with QMMM; whether
+its default starting path works with fixed spheres; what it prints for the line "Translation type" here.
+
+4. THE FIRST-JOB CHECK, FIXED HERE BEFORE A BAND RUNS
+
+THE TEXT, section 3, 2c: "THE FIRST BAND GOES ALONE and is checked before any other: the spheres have not moved,
+the ends are at rest (section 4, item b's printed numbers), and the band's own force has not had whole-body
+motion taken out." Section 2: "No band has run in this set-up; the earlier generation ran bands with charges by
+another route. A first job decides whether the tool can do it (section 3, 2c). If it cannot, that is reported
+and no path is formed."
+The check is made on N_n06_band alone, once ORCA has printed its settings, written its starting path and printed
+its first round. A block brings the band's text files so far from hpc1 and changes nothing there; a program
+committed before it is used reads them; its result is committed. The program and its blocks are a second bundle,
+built while the first band waits or runs and without sight of any output of it. Its rules are these, and they
+are not changed after the first band has started. Its word is PASSED only if K1, K2 and K3 all hold.
+K1, THE SPHERES HAVE NOT MOVED. In every geometry ORCA has written for the band that holds the spheres (its
+   starting path and its path so far), each of the six spheres stands at D56's place within 1.0e-5 A (the files
+   carry six decimals).
+K2, THE ENDS ARE AT REST. (a) Section 4, item b's printed numbers for the two ends, as the first part of 2c has
+   them committed: net force 0.004 and 0.001 kcal/mol/A and net torque 0.028 and 0.009 kcal/mol for F_n06_rirc
+   and F_n06_pirc, beside the committed cases "at rest 0.005 to 0.217 kcal/mol/A; not at rest 13.056, 14.391 and
+   72.959". (b) What ORCA prints for the two end points in the band's own output: each end's energy within
+   2.0e-06 Eh of that end's own last energy through QMMM (-836.444885458907 and -836.471845689481 Eh; TightOpt's
+   TolE is 1.0e-06 and the band prints six decimals), and each end's MAX(|F|) no more than 1.0e-04 Eh/Bohr
+   (TightOpt's TolMAXG, under which the ends were relaxed; their committed largest components are 2.95e-05 and
+   2.01e-05 Eh/bohr). (b) also shows that the band's energy is the ends' energy.
+K3, WHOLE-BODY MOTION HAS NOT BEEN TAKEN OUT. (a) ORCA's own lines read "Remove external force .... false",
+   "Center fixed to origin .... false" and "Minimization of RMSD: Rotation .... never". (b) The first and the
+   last geometry of the starting path are the committed ends as they lie: every one of the 24 atoms within
+   1.0e-5 A. The line "Minimization of RMSD: Translation type" is printed as ORCA has it and is not a condition
+   by its word, since the manual's account does not say what it governs; (b) is the test by numbers, with the
+   centroid of every geometry of the starting path printed (the ends' centroids lie 2.042 A apart).
+PRINTED BESIDE, DECIDING NOTHING: for every geometry of the starting path, the shortest distance between two of
+the 24 atoms, the largest change of a bond against the reactant end, and the nearest sphere. If the starting
+path holds a geometry that is no molecule, Claude says so to Jessica with the numbers; what is done is hers.
+IF THE CHECK DOES NOT PASS, or the band ends at its start because ORCA does not take the input: no other band
+is submitted, and it is reported as the text has it. What is then done is Jessica's decision, by a dated note.
+IF IT PASSES: its committed result's sha256 is written beside the folder on hpc1 (d62n_FIRSTJOB_CHECK.txt, first
+line "PASSED" and the sha256), and only then does the committed submit.sh submit NB03 and NB10.
+
+5. HOW A BAND IS READ: WHAT IS FIXED NOW
+
+R62.12 STANDS: "As its authors read it: the highest energy on the band less the relaxed reactant's, and every
+other barrier on the band, listed." The reader of the bands is written and committed before any band is
+collected, as every reader has been. Three things are fixed here, before a band runs.
+(1) WHICH RELAXED REACTANT, where a design has more than one on record. Each design has three free reactants
+    that PASSED section 4: round 2's, NOTE 6's, and the reactant end of 2c that its band starts from. For
+    S_n03_k1 and S_n06_k1 the three agree (the first part of 2c: within 0.0009 kcal/mol and 0.001 A after
+    superposition). For S_n10_k1 they do not: its reactant end lies above NOTE 6's free reactant by "+1.5731
+    kcal/mol; def2-TZVPD +1.2509 kcal/mol". The rule: the top of a band is set against the band's own reactant
+    end, as the band has it, AND against the lowest free reactant of that design on record; both are printed;
+    wherever one is stated the other is stated beside it, and the one from the lowest reactant is the design's.
+    The text does the same for the control: "Against the control: the control's E(TS) less the lower of its
+    R_IRC and R0." DIRECTION: toward a higher barrier for a design, or none.
+(2) THE STOP. A band that has not converged by 20 January 2027 is reported as not converged, with what it had
+    reached, and is not run further without a dated note. (Claude's plan of 16 December, put to Jessica again on
+    22 December.) The text, section 8 (b): "If its product or its band fails, that is reported and the frozen
+    number stands unconfirmed for that design with the substrate free."
+(3) NO ENERGY OF A BAND IS SHOWN BEFORE ITS READER IS COMMITTED. The status block and the job's own record show
+    how many rounds a band has printed and the forces of its last rounds; the energy column is left out of both.
+    The first-job check reads the two ends' energies, which are committed readings already.
+A band that the scheduler stops at its 168 hours, or that ends at ORCA's 500 rounds unconverged, can be taken up
+again from its last written path (manual: the keyword Restart_ALLXYZFile); that would be a dated note of its
+own, with its inputs committed before it runs.
+
+6. FIVE POINTS FOR JESSICA TO CHANGE (all are choices of Claude's where the text leaves room)
+
+a. EIGHT GEOMETRIES FOR EVERY BAND. ORCA's default and Phase 1's number; the text's cost line speaks of "8 to 12
+   geometries". The two ends of S_n10_k1 are turned against each other by 105 degrees and those of S_n03_k1 by
+   65 (S_n06_k1: 34; the control: 5; formed by Claude from the committed ends by the best superposition). The
+   manual's warnings say that a band whose geometries make large angles with their neighbours needs more of
+   them. Eight is kept so that all three bands run alike and each geometry has one process. More geometries for
+   one design would be a line of the input and a longer round.
+b. S_n10_k1's BAND IS RUN though its reactant end is not the lowest free reactant on record (section 5, 1) and
+   its ends lie furthest apart. A2.2 has all three. Leaving it out would be a departure, hers to make by a note.
+c. THE ORDER. S_n06_k1 first: it is the only design with a held barrier on record to stand beside a free path
+   (R62.12: "It is read beside the held arm's fraction and never joined to it."), and its ends are turned the
+   least. The reason is not an expected barrier; the text has the direction of the free arm as "not known".
+d. THE STOP of 20 January 2027 (section 5, 2).
+e. THE STARTING PATH IS ORCA'S OWN DEFAULT (section 3). If the first-job check shows it is no path, another
+   would have to be named in a dated note before it is used.
+
+7. COST (the text's section 9 stands)
+
+The text: "Taking 8 to 12 geometries and 100 to 300 rounds, 65 to 480 hours of one 8-core job, less by the clock
+where geometries run side by side. That is an assumption, not a measurement."
+MEASURED on the six free ends of d62f (from the logs' time stamps and ORCA's cycle counts): 2.6 to 5.6 minutes
+for one cycle on 8 cores. ESTIMATE (Claude's; Claude's estimates have run low before): a round of a band is
+eight geometries, each on one core; if one core takes four to eight times as long as eight, a round takes 10
+to 45 minutes, 100 to 300 rounds 17 to 225 hours, and ORCA's limit of 500 rounds 85 to 375 hours. Each job asks
+8 cores, 48 GB and 168 hours, as the jobs of d62f did. Section 7 of the text has from Dittner's counts that of
+the bands started "about one in ten converged and met every condition"; a band that does not converge is an
+outcome the text provides for.
+
+8. A LOOK, DISCLOSED
+
+When this note and the inputs were written, on 22 December 2026, no band had run and no output of d62n existed.
+Claude had seen: the committed result of the first part of 2c and its raw outputs, formed again by Claude's own
+parsing on the day; the measure of section 2 of how a design's two ends lie against each other, with the turns
+of point 6 a, which the reader of the first part does not print; and, formed from the committed single points and
+quoted nowhere, each design's product end less its reactant end with the charges and the shell (def2-SVPD:
+-5.0888, -16.9191 and -20.2711 kcal/mol for 3, 6 and 10 charges; the control -0.6134). None of these is a
+barrier. No setting of section 3 was chosen on an energy: each is the text's, ORCA's default, or Phase 1's form.
+
+9. TESTED, AND NOT TESTED
+
+Tested in Claude's sandbox on stand-ins (no ORCA; no output of d62n exists): the prepare program on the committed
+files, twice, to the same bytes; the three job scripts from the first line to the last with a stand-in ORCA
+that prints lines in the form Phase 1's band printed them, for a band that converges, one that ends unconverged
+and one that ends by error; submit.sh, which submits the first band alone and refuses the rest until the
+first-job check is recorded; and every block, in order and out of order, on stand-in repositories and a
+stand-in hpc1.
+NOT TESTED before the first band runs, and the reason the first band goes alone:
+- ORCA 6.0.1 has not run this input. The three keywords of the text have not been used in this record, and a
+  band has not run with these spheres.
+- The starting path (IDPP) between ends that are turned against each other, with fixed spheres round them.
+- Eight geometries on eight processes at this level: Phase 1's bands ran so at B3LYP/def2-SVP.
+A band that fails stops its own job and touches no other.
