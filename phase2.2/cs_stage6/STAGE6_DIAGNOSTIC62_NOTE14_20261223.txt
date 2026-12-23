@@ -1,0 +1,119 @@
+STAGE 6 - DIAGNOSTIC 62 - NOTE 14 (23 December 2026)
+Round 3, part 2c, the bands, second set of inputs: what the first-job check of the first band found, why, what
+Jessica decided, and the one line that is added.
+================================================================================================================
+
+Claude wrote this note. It is a dated note to STAGE6_DIAGNOSTIC62_20261130.txt ("the text"), to its AMENDMENTS 1
+and 2 and to NOTE 13 (STAGE6_DIAGNOSTIC62_NOTE13_20261222.txt). It changes no rule and no reading. It is the
+dated note NOTE 13, section 4, asks for when the first-job check does not pass. It is committed with the inputs
+of the folder d62q before any band of d62q is submitted. Jessica had not read it when the bundle was built; she
+refuses it by not running its first block. R62.13 is unchanged: nothing here is quoted as a result on a design,
+and no design is kept or dropped.
+
+1. WHAT THE FIRST-JOB CHECK FOUND (STAGE6_DIAGNOSTIC62_NOTE13_FIRSTJOB_RESULT_20261222.txt, committed)
+
+The first band, N_n06_band of d62n, was submitted alone on 22 December 2026 (job 431795). The check was made on
+23 December when it had printed 14 rounds. Its words: "K1 HOLDS. K2 DOES NOT HOLD. K3 DOES NOT HOLD." and
+"FIRST-JOB CHECK: NOT PASSED".
+- The spheres had not moved, and the reactant end was in place, with its own energy and at rest.
+- The product end was not: "the atom furthest from its place 1.816194 A (O22): NOT IN PLACE", while "the largest
+  change of a distance between two of its atoms is 0.000001 A". ORCA's own figures for it: "E -836.361076 Eh (the
+  end's own last -836.471845689481; difference +1.11e-01 Eh: OUTSIDE)" and "MAX(|F|) 0.143682 Eh/Bohr (OVER)".
+So ORCA had moved the product end as a rigid body before the band started, and the band did not run between the
+design's two free ends. THE TEXT, section 2: "If it cannot, that is reported and no path is formed." It is
+reported here. No path is formed from that band, and no other band of d62n was submitted.
+
+2. WHY (measured by Claude on the committed snapshot d62n_firstjob; geometries and ORCA's own lines, no energy)
+
+- ORCA read both ends as committed. The blocks it prints before it makes a path, "REACTANT (ANGSTROEM)" and
+  "PRODUCT (ANGSTROEM)", are the committed ends in place: the atom furthest from its place 0.000001 A in each.
+- The band's settings read as the input asked: "Minimization of RMSD: Rotation .... never", "Center fixed to
+  origin .... false", "Remove external force .... false" (spaces closed up).
+- The step that makes the starting path has settings of its own. Under "IDPP-Settings:" ORCA printed "Remove
+  global transl. and rot. .... true". NOTE 13's input did not set it; NOTE 13, section 3, named the starting
+  path with fixed spheres as not known.
+- After that step the last geometry of the starting path is the product end turned as a rigid body by 31.89
+  degrees (the best fit leaves 0.000000 A), its centroid moved 0.2142 A. The first geometry is the reactant end
+  in place. Before, the two ends lay 33.58 degrees and 2.042 A apart; in ORCA's band 13.37 degrees and 1.853 A.
+- The band then held that turned product as its end: its path so far ends on the same geometry (0.000000 A),
+  and ORCA printed "Free endpoints .... off". No later round could have put it back.
+
+3. JESSICA'S DECISIONS (23 December 2026)
+
+10:19, on the check's result: "before i stop it please assess the literature and standard practice as well as
+our urrent inputs to fully understand what to do next". Claude did, and put to her: stop the first band; add one
+line to the input; run the first band again alone, with an early look at its starting path.
+10:27: "ok i have stopped it". The first band was stopped by her. Its files stay on hpc1 as they are and are
+archived with the set; nothing of it is deleted. Claude read her "ok" as her yes to the remedy as put.
+
+4. THE REMEDY: ONE LINE
+
+THE INPUTS OF d62q ARE THE INPUTS OF d62n WITH ONE LINE ADDED to the %neb block, after "Interpolation IDPP":
+   IDPP_Quatern false
+and with the folder and the names exchanged (Q_n03_band, Q_n06_band, Q_n10_band; jobs QB03, QB06, QB10). The
+ends, the force-field file, the level, the QMMM block and every other line are byte for byte those of d62n.
+The folder d62n stays as it is, committed.
+SOURCES. ORCA 6.0's manual, section 7.29.14 (read through a fetch tool's account of the page, not the page's own
+text): IDPP_Quatern, default true, whether quaternions are used in the IDPP optimization. ORCA 6.0.1's own
+printed line of section 2. That this keyword is the switch behind that line is an INFERENCE; the early look of
+section 5 tests it before the band has cost more than minutes.
+THE TEXT'S RULE IS THE STANDARD for a reaction in fixed surroundings, as far as Claude read on 23 December
+(papers through a fetch tool's account, not their own text): removing overall translation and rotation is meant
+for finite, unconstrained systems, whose energy does not depend on where they lie (Melander, Laasonen and
+Jonsson 2015, doi 10.1021/ct501155k); the starting-path method is built from distances between atoms only and
+does not say where a geometry lies as a whole (Smidstrup, Pedersen, Stokbro and Jonsson 2014,
+doi 10.1063/1.4878664); the ASE program leaves the removal off unless asked; the GOCAT authors ran their bands
+in absolute coordinates inside the fixed embedding (this record's note of 29 November). ORCA's own band paper
+(Asgeirsson et al. 2021, doi 10.1021/acs.jctc.1c00462) was not read in full.
+The inputs: 18 files, list sha256 ce0cfb44ae679f761fd512096d9a6b2064de196ed9476415d24a2b0134bafcfe.
+The program: cs6_d62q_prepare.py, sha256 7fd6e47533c89b524c48d6b42701c83a94322c442a6c90689998ee38169310c6.
+
+5. THE EARLY LOOK, AND THE FIRST-JOB CHECK
+
+THE EARLY LOOK is new and is not the check. ORCA writes its starting path before its costly steps. Minutes after
+the first band of d62q has started, a committed program (cs6_d62q_early.py) reads the starting path brought from
+hpc1: every sphere within 1.0e-5 A of D56's place, and every atom of the first and of the last geometry within
+1.0e-5 A of the committed end as it lies. These are the limits of K1 and K3 (b). It reads no energy, puts
+nothing into a repository and decides nothing in the text. If both ends are in place the band runs on. If not,
+Claude says so to Jessica at once, the band is hers to stop, and it is reported.
+THE FIRST-JOB CHECK of NOTE 13, section 4, is unchanged: K1, K2 and K3, with their limits, made on Q_n06_band
+once it has printed its first round, by cs6_d62q_firstjob.py, which is the committed check of the first set with
+the folder and names exchanged and ORCA's line on its starting-path step printed beside the others. QB03 and
+QB10 are submitted only when it has PASSED and its result is committed.
+NOTE 13 stands for everything else: how a band's reactant is taken (section 5, 1), the stop of 20 January 2027
+(section 5, 2), no energy of a band shown before its reader is committed (section 5, 3), and Jessica's five
+points (section 6).
+
+6. IF THE ONE LINE IS NOT ENOUGH (named now; neither is used without a dated note of its own)
+
+(a) A straight-line starting path ("Interpolation Linear"), as Phase 1's bands had. Between ends turned against
+    each other a straight line shortens distances in between, by up to one less the cosine of half the turn:
+    DERIVED 4.3 % for S_n06_k1, 15 % for S_n03_k1, 39 % for S_n10_k1. So at most for S_n06_k1.
+(b) A starting path given to ORCA (the manual's keyword Restart_ALLXYZFile).
+
+7. COST AND PACE
+
+The first band ran from about 18:45 on 22 December to about 10:25 on 23 December on 8 cores. MEASURED from two
+status printouts: one round printed at 1 h 56 min, twelve at 12 h 48 min, so about an hour a round. NOTE 13's
+ESTIMATE of 10 to 45 minutes a round ran low. At an hour a round the job's 168 hours allow about 165 rounds;
+ORCA's limit is 500. A band stopped by the scheduler unconverged is taken up as NOTE 13, section 5, has it. The
+jobs of d62q ask what those of d62n asked (8 cores, 48 GB, 168 hours), so that one thing changes at a time.
+
+8. A LOOK, DISCLOSED
+
+When this note and the inputs of d62q were written Claude had seen of the first band: the committed check result
+and its snapshot (the output down to ORCA's line "Starting iterations:", the starting path and the path so far
+as geometries without energies), from which section 2 was measured; the two end-point energies the check
+prints; and in status printouts the forces and path length of rounds 0 and 9 to 11 with the energy left out. No
+energy of a geometry of the band between its ends. The one line added was chosen on ORCA's printed line and the
+manual, not on an energy.
+
+9. TESTED, AND NOT TESTED
+
+Tested in Claude's sandbox (no ORCA): the prepare program gives d62n's inputs with the one line and the names
+changed, twice to the same bytes; the early look's program on the first set's committed starting path reads
+NOT IN PLACE for the product end, and on a path with the committed ends in place reads in place; the check's
+program on the first set's committed snapshot reads as the committed result does; every block in order and out
+of order on stand-in repositories and a stand-in hpc1, with a stand-in ORCA.
+NOT TESTED: ORCA 6.0.1 has not run IDPP_Quatern false. Whether ORCA takes the keyword, and whether it alone
+leaves the product end in place, is what the early look is for.
